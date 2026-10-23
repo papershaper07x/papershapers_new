@@ -76,7 +76,8 @@ async def generate_paper(database: Database, router: LLMRouter, request: StudyPa
     fallback = _fallback_paper(request, blueprint)
     context = context_for_selection(router.settings.study_curriculum_csv_path, request.board, request.grade, request.subject, request.chapters, limit_per_chapter=14000, total_limit=24000)
     guidance = paper_guidance_for_selection(router.settings.study_curriculum_csv_path, request.board, request.grade, request.subject)
-    cache_key = _generation_cache_key(request, router.settings.study_generation_cache_version)
+    cache_version = _source_cache_version(router.settings.study_generation_cache_version, context, guidance)
+    cache_key = _generation_cache_key(request, cache_version)
     try:
         paper, providers = await _generate_practice_batches(router, request, blueprint, fallback, context, guidance, database=database)
     except GenerationUnavailableError:
@@ -85,8 +86,15 @@ async def generate_paper(database: Database, router: LLMRouter, request: StudyPa
             raise
         return _save_paper(database, request, cached, "cache", generation_source="cached-recovery", job_id=job_id)
     _store_cached_paper(database, cache_key, paper, providers, router.settings.study_generation_cache_hours)
-    _store_cached_paper(database, _practice_checkpoint_key(request, router.settings.study_generation_cache_version), {"complete": True}, providers, router.settings.study_generation_cache_hours)
+    _store_cached_paper(database, _practice_checkpoint_key(request, cache_version), {"complete": True}, providers, router.settings.study_generation_cache_hours)
     return _save_paper(database, request, paper, providers, generation_source="batch-recovery" if paper.get("reused_questions") else "fresh", job_id=job_id)
+
+
+def _source_cache_version(version, context, guidance):
+    # Fingerprint the actual source/guidance supplied to generation. Operator
+    # versions still invalidate format changes; source edits invalidate recovery.
+    digest = hashlib.sha256(json.dumps([context, guidance], ensure_ascii=False).encode()).hexdigest()
+    return f"{version}:{digest}"
 
 
 def _practice_checkpoint_key(request, cache_version):
@@ -114,7 +122,7 @@ async def _generate_practice_batches(router, request, blueprint, fallback, conte
                           "type": kinds[section["id"]], "chapter": request.chapters[(number - 1) % len(request.chapters)]})
     questions, providers = [], set()
     reused = 0
-    checkpoint_key = _practice_checkpoint_key(request, router.settings.study_generation_cache_version)
+    checkpoint_key = _practice_checkpoint_key(request, _source_cache_version(router.settings.study_generation_cache_version, context, guidance))
     checkpoint = _load_cached_paper(database, checkpoint_key) if database else None
     cached_questions = checkpoint.get("questions", []) if checkpoint and not checkpoint.get("complete") else []
     if not isinstance(cached_questions, list):
@@ -160,7 +168,7 @@ async def _generate_practice_batches(router, request, blueprint, fallback, conte
                 cached_questions = []
             else:
                 questions.extend(cached["questions"])
-                providers.update(p for p in checkpoint.get("providers", []) if p in {"gemini", "groq", "nvidia"})
+                providers.update(p for p in checkpoint.get("providers", []) if p in {"gemini", "groq", "nvidia", "openrouter", "cloudflare"})
                 reused += len(batch)
                 continue
         required_questions = []

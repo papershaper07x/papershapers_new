@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SiteHeader, SiteFooter } from "./components/SiteChrome";
 import { getCurrentUser } from "../lib/auth";
 import { StartHere } from "./components/StartHere";
+import { HomeTerms } from "./components/HomeTerms";
 
 export const metadata: Metadata = pageMetadata('/', 'Paper Shapers | CBSE Practice Papers & Local Notices', 'Create CBSE chapter-wise practice papers for Classes 1–12, review AI feedback, or discover local events, classes and community notices with Nearby.');
 
@@ -61,6 +62,8 @@ export default async function Home() {
       <div className="marquee" aria-hidden="true">
         <div>LEARN SOMETHING <span>✦</span> FIND WHAT’S NEARBY <span>✦</span> LEARN SOMETHING <span>✦</span> FIND WHAT’S NEARBY <span>✦</span></div>
       </div>
+
+      <HomeTerms />
 
       <section className="ideas-section page-shell" id="ideas">
         <div className="section-heading">

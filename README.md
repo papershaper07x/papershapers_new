@@ -12,6 +12,8 @@ If generation fails before contacting an AI provider, confirm that the API datab
 
 ## Start here
 
+- [Free services setup](docs/FREE_SERVICES_SETUP.md): exact Better Stack settings, UptimeRobot, Google/Bing verification, opt-in Cloudflare traffic measurement and backend OpenRouter/Workers AI configuration. Replace any exposed provider key before use. No external setup or deployment is implied.
+
 - [Production launch handbook](docs/production/README.md): ordered development, deployment, operations, SEO, marketing, ads and growth steps.
 - [Production audit and open launch gates](docs/PRODUCTION_AUDIT.md): what is implemented, verified, unresolved and externally dependent.
 - [Local verification evidence](docs/MARKETPLACE_TEST_REPORT.md): deterministic tests, browser checks and their limits.
@@ -90,7 +92,7 @@ Keep the persistent Python worker on its current service. Free services can slee
 
 ## Verify changes
 
-Keep `eslint-config-next` on the same release as Next.js (currently 16.4.0), with ESLint 9. Commit both `package.json` and `package-lock.json` after dependency updates so Vercel can install with plain `npm ci`; do not bypass peer checks with `--force` or `--legacy-peer-deps`.
+Keep `eslint-config-next` on the same release as Next.js (currently 16.4.3), with ESLint 9. Commit both `package.json` and `package-lock.json` after dependency updates so Vercel can install with plain `npm ci`; do not bypass peer checks with `--force` or `--legacy-peer-deps`.
 
 ```powershell
 npm run lint

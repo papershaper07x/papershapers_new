@@ -29,7 +29,7 @@ def event(name, *, operation, status=None, duration_ms=None, provider=None, outc
     for key, value in {"status": status, "durationMs": duration_ms, "inputTokens": input_tokens, "outputTokens": output_tokens, "totalTokens": total_tokens, "queueMs": queue_ms}.items():
         if isinstance(value, (int, float)) and 0 <= value < 1_000_000_000:
             payload[key] = round(value)
-    if provider in {"gemini", "groq", "nvidia", "mock", "cache"}:
+    if provider in {"gemini", "groq", "nvidia", "openrouter", "cloudflare", "mock", "cache"}:
         payload["provider"] = provider
     if outcome in {"started", "queued", "completed", "failed", "cancelled", "blocked"}:
         payload["outcome"] = outcome

@@ -1,5 +1,7 @@
 # Local backend
 
+Optional OpenRouter/Workers AI setup, private environment variables, model selection, unchanged budgets, liveness endpoints and the exposed-key replacement procedure are in [the services guide](../docs/FREE_SERVICES_SETUP.md). `OPENROUTER_KEY` is accepted, but key presence alone does not activate a provider. Choose its model and explicit provider order; restart after changes. Existing Gemini configuration is retained. Review routers share Groq pacing, including numeric Retry-After cooldown. Practice cache/checkpoints fingerprint source context and guidance; restart after replacing curriculum files. No migration or new dependency is required.
+
 Curriculum labels recover explicit numbered chapter headings from installed text and sort naturally. Original records and legacy selection strings are preserved; both old and cleaned briefs match the same source context. The scraper uses the same parser. Refresh the web discovery snapshot after changing class/subject coverage; see [SEO operations](../docs/SEO_IMPLEMENTATION.md). No provider calls or schema migration are needed for these corrections.
 
 This directory is the independently deployable FastAPI service. It uses PostgreSQL whenever `DATABASE_URL` is configured and retains SQLite as an isolated test fallback. Production targets Render with Neon PostgreSQL. The configurable language-model router is server-only and does not depend on copied legacy projects.

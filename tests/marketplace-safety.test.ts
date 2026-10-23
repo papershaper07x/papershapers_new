@@ -4,6 +4,27 @@ import sharp from 'sharp';
 import {latLngToCell} from 'h3-js';
 import {coordinates,coarseLocation,nearbyCells,distanceKm,LOCATION_RESOLUTION} from '../lib/marketplace-location';
 import {compressNoticeImage,MAX_IMAGE_BYTES} from '../lib/marketplace-image';
+import { reviewSubmission, MARKETPLACE_POLICY } from '../lib/marketplace-review';
+
+test('new text-review providers retain fail-closed publication checks', async () => {
+ const originalFetch = globalThis.fetch;
+ const previous = process.env.MARKETPLACE_AI_REVIEW_ENABLED;
+ process.env.MARKETPLACE_AI_REVIEW_ENABLED = 'true';
+ try {
+  for (const provider of ['openrouter', 'cloudflare']) {
+   globalThis.fetch = async () => Response.json({decision:'approve',confidence:.99,flags:[],provider,policy_version:MARKETPLACE_POLICY});
+   assert.equal((await reviewSubmission({title:'Public event',description:'An ordinary community event',place:'Library',area:'Town',category:'Community'})).provider, provider);
+   globalThis.fetch = async () => Response.json({decision:'approve',confidence:.99,flags:['uncertain'],provider,policy_version:MARKETPLACE_POLICY});
+   assert.equal((await reviewSubmission({})).decision, 'review');
+  }
+  globalThis.fetch = async () => Response.json({decision:'approve',confidence:1,flags:[],provider:'mock',policy_version:MARKETPLACE_POLICY});
+  await assert.rejects(() => reviewSubmission({}), /Invalid review result/);
+ } finally {
+  globalThis.fetch = originalFetch;
+  if (previous === undefined) delete process.env.MARKETPLACE_AI_REVIEW_ENABLED;
+  else process.env.MARKETPLACE_AI_REVIEW_ENABLED = previous;
+ }
+});
 const point={latitude:12.9716,longitude:77.5946};
 test('H3 candidate coverage includes radius boundaries and the date line',()=>{
  for(const origin of [point,{latitude:0,longitude:179.999},{latitude:70,longitude:-179.999}]) {

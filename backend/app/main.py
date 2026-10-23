@@ -111,6 +111,12 @@ async def marketplace_review(request: ReviewRequest) -> dict:
         raise HTTPException(status_code=503, detail="Review unavailable; keep this notice pending") from None
 
 
+@app.get("/live")
+async def liveness() -> dict:
+    """Process availability only; no database, curriculum or AI request."""
+    return {"status": "ok", "service": "papershapers-api"}
+
+
 @app.get("/health")
 async def health() -> dict:
     database.initialize()

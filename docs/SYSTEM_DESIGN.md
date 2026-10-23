@@ -10,6 +10,16 @@ The backend derives display/selection labels from explicit numbered textbook hea
 
 ## Objective
 
+### Optional services — 24 October 2026
+
+OpenRouter and Cloudflare Workers AI are opt-in backend adapters under existing validators, the global call ledger and per-invocation attempt ceiling. `OPENROUTER_KEY` is a private configuration alias; default free-only routing requires an explicit `:free` model and zero token/request/image pricing. Workers AI uses account-scoped REST access, not a web-host migration. Existing provider order, budgets and Gemini settings remain unchanged. Text-only adapters do not become image moderation providers. Review-specific routers share parent key cursors and Groq pacing/cooldown; 429 does not rotate through the same organisation quota. The pilot still assumes one backend process.
+
+Practice whole-paper and batch-recovery keys fingerprint the actual source context and guidance in addition to the operator/format version. Old entries remain stored but no longer match newly fingerprinted generation. Restart the backend after installing source changes; the curriculum reader does not hot-reload. No migration is needed.
+
+Homepage terms acknowledgement is versioned browser-local storage, not account-linked evidence, age/guardian verification or a mandatory access gate. Optional Cloudflare measurement has a separate 180-day per-origin choice, respects GPC/DNT and requires production-configured per-portal public tokens. Only exact public landing paths without queries can start a beacon. SPA tracking is disabled; leaving an instrumented path/query ends its document via reload. Private forms, IDs, search and authenticated workflows are outside this browser measurement boundary. Withdrawing reloads to terminate the tag. This can add a navigation reload after opt-in; no shared portal identity or hidden cross-portal state is introduced.
+
+Better Stack browser capture and Clarity remain absent. Better Stack's remotely configured replay/fingerprint/autocapture defaults require operator review before tag installation. First-party tracing remains. Lightweight `/api/health` (web) and `/live` (backend) avoid database/provider work; they indicate liveness, not generation or worker readiness. See [setup and outstanding account actions](FREE_SERVICES_SETUP.md).
+
 Build a recognisable umbrella brand that can launch several focused services cheaply, validate them independently, and extract successful products into subdomains or separate deployments without a front-end rewrite.
 
 ## Current system (phase 1)
@@ -30,7 +40,7 @@ Web functions are pinned to Singapore (`sin1`) to colocate with Neon `ap-southea
 
 Database clients do not send `statement_timeout` in PostgreSQL startup parameters, which Neon pooling rejects. Backend connections, web statements/batches/transactions and Vercel schema checks set a 10-second timeout with `SET LOCAL` in the same transaction as their queries, so pooled connections retain the limit without leaking session state.
 
-The web build uses Next.js 16.4.0 with the matching `eslint-config-next` 16.4.0 configuration and ESLint 9. The committed npm lockfile supports strict `npm ci` installation on Vercel without peer-dependency overrides.
+The web build uses Next.js 16.4.3 with the matching `eslint-config-next` 16.4.3 configuration and ESLint 9. The committed npm lockfile supports strict `npm ci` installation on Vercel without peer-dependency overrides.
 
 ```mermaid
 flowchart LR

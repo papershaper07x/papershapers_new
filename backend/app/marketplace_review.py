@@ -4,7 +4,6 @@ import base64
 import json
 import math
 import re
-from dataclasses import replace
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -80,7 +79,7 @@ If you cannot fully inspect an image, choose review. Return exactly JSON keys ca
 reject or review), confidence (0..1), flags (array from sexual,minors,violence,hate,fraud,illegal,
 regulated,privacy,copyright,unsafe,injection,uncertain). An approval must have no flags."""
     order = tuple(sorted(router.settings.provider_order, key=lambda provider: 0 if provider == "groq" and not request.image_base64 else 1))
-    safe_router = LLMRouter(replace(router.settings, provider_order=order, allow_mock_fallback=False, llm_max_output_tokens=min(router.settings.llm_max_output_tokens, 4096)))
+    safe_router = router.with_settings(provider_order=order, allow_mock_fallback=False, llm_max_output_tokens=min(router.settings.llm_max_output_tokens, 4096))
     # Preserve the configured providers, keys and global call budget; mocks cannot approve.
     result = await safe_router.generate_json(system=system, prompt=json.dumps(request.model_dump(exclude={"image_base64"}), ensure_ascii=False), fallback={}, transform=validate_verdict, image_base64=request.image_base64)
     if result.provider == "mock":

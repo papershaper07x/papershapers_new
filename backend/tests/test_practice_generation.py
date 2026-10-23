@@ -155,11 +155,14 @@ class PracticeGenerationTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('"user_id"', cache)
 
     def test_full_paper_batches_avoid_a_singleton_and_checkpoint_keys_preserve_order(self):
-        from backend.app.study import _practice_batches, _practice_checkpoint_key
+        from backend.app.study import _practice_batches, _practice_checkpoint_key, _source_cache_version
         self.assertEqual([len(batch) for batch in _practice_batches(list(range(31)))], [6, 6, 6, 6, 7])
         first = StudyPaperRequest(user_id="a", grade="11", subject="Computer Science", chapters=["A", "B"])
         second = first.model_copy(update={"chapters": ["B", "A"]})
         self.assertNotEqual(_practice_checkpoint_key(first, "v"), _practice_checkpoint_key(second, "v"))
+        original = _source_cache_version("v", "Original curriculum", "Guidance")
+        self.assertNotEqual(original, _source_cache_version("v", "Updated curriculum", "Guidance"))
+        self.assertNotEqual(original, _source_cache_version("v", "Original curriculum", "New guidance"))
 
     async def test_next_provider_receives_bounded_validation_feedback(self):
         router = LLMRouter(replace(Settings.from_env(), allow_mock_fallback=False, provider_order=("gemini", "groq"), gemini_api_keys=("test1",), groq_api_keys=("test2",), llm_max_attempts=2))

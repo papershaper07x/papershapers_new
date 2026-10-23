@@ -6,6 +6,25 @@ import { backendFetch } from "../lib/backend";
 import { summarizeTraces } from "../scripts/summarize-traces.mjs";
 import { NextRequest } from "next/server";
 import { proxy } from "../proxy";
+import { canMeasure, NOTICE_VERSION, parsePreference } from "../lib/measurement";
+import { GET as liveness } from "../app/api/health/route";
+
+test("measurement permits explicit public paths only and expires old choices", () => {
+  assert.equal(canMeasure("/", ""), true);
+  assert.equal(canMeasure("/papershapers", ""), true);
+  for (const path of ["/auth", "/papershapers/papers/private", "/papershapers/tests/new", "/noticeboard/dashboard", "/noticeboard/notices/id", "/api/health"]) assert.equal(canMeasure(path, ""), false);
+  assert.equal(canMeasure("/noticeboard", "?lat=private"), false);
+  const preference = { version: NOTICE_VERSION, accepted: false, updatedAt: Date.now() };
+  assert.deepEqual(parsePreference(JSON.stringify(preference)), preference);
+  for (const value of ["broken", JSON.stringify({ ...preference, version: "old" }), JSON.stringify({ ...preference, accepted: "yes" }), JSON.stringify({ ...preference, updatedAt: Date.now() - 181 * 86400000 })]) assert.equal(parsePreference(value), null);
+});
+
+test("web liveness returns no-store process status without a database", async () => {
+  const response = liveness();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), { status: "ok", service: "papershapers-web" });
+});
 
 test("page counts use coarse groups and skip known prefetches", () => {
   const original = console.info;

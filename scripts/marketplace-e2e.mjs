@@ -173,7 +173,10 @@ try{
  assert.equal((await db.query("SELECT count(*)::int AS n FROM marketplace_notices WHERE title='Dummy image capacity test'")).rows[0].n,0);passed('full image budget rolls back submission');
  await db.query("INSERT INTO marketplace_poster_blocks(user_id,reason,operator) VALUES($1,'Dummy test operator block','test-operator')",[otherRow.id]);
  assert.equal((await request('/api/marketplace/notices','POST',fixture,other)).status,403);passed('blocked posters cannot submit');
- const robots=await(await request('/robots.txt')).text();assert.ok(robots.includes('/noticeboard/post'));
+ const robots=await(await request('/robots.txt')).text();
+ assert.match(robots,/Disallow: \/api\//);
+ assert.ok(!robots.includes('Disallow: /noticeboard/post'));
+ assert.match((await request('/noticeboard/post','GET',undefined,owner)).headers.get('x-robots-tag') || '',/noindex/);
  const sitemap=await(await request('/sitemap.xml')).text();assert.ok(sitemap.includes('/noticeboard/guides/posting-a-clear-local-notice'));assert.ok(!sitemap.includes('example-weekend-book-swap'));
  const dummy=await(await request('/noticeboard/guides/example-weekend-book-swap')).text();assert.ok(dummy.includes('noindex'));assert.ok(dummy.includes('Dummy article'));passed('robots, sitemap and dummy noindex disclosure');
  for(const path of ['/','/papershapers','/noticeboard/guides','/noticeboard/safety','/privacy','/terms'])assert.equal((await request(path)).status,200);

@@ -54,6 +54,12 @@ class Settings:
     llm_enabled: bool = True
     groq_min_interval_seconds: float = 60.0
     gemini_thinking_budget: int = 1024
+    openrouter_api_keys: tuple[str, ...] = ()
+    openrouter_model: str = ""
+    openrouter_free_only: bool = True
+    cloudflare_api_keys: tuple[str, ...] = ()
+    cloudflare_account_id: str = ""
+    cloudflare_model: str = "@cf/meta/llama-3.1-8b-instruct"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -84,4 +90,10 @@ class Settings:
             llm_enabled=os.getenv("LLM_ENABLED", "true").lower() == "true",
             groq_min_interval_seconds=max(0, min(120, float(os.getenv("GROQ_MIN_INTERVAL_SECONDS", "60")))),
             gemini_thinking_budget=max(0, min(4096, int(os.getenv("GEMINI_THINKING_BUDGET", "1024")))),
+            openrouter_api_keys=_split(os.getenv("OPENROUTER_API_KEYS") or os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTER_KEY", "")),
+            openrouter_model=os.getenv("OPENROUTER_MODEL", "").strip(),
+            openrouter_free_only=os.getenv("OPENROUTER_FREE_ONLY", "true").lower() == "true",
+            cloudflare_api_keys=_split(os.getenv("CLOUDFLARE_API_TOKEN", "")),
+            cloudflare_account_id=os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip(),
+            cloudflare_model=os.getenv("CLOUDFLARE_AI_MODEL", "@cf/meta/llama-3.1-8b-instruct").strip(),
         )

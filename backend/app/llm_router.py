@@ -5,7 +5,7 @@ import asyncio
 import logging
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from collections.abc import Callable
 from typing import Any
 
@@ -17,6 +17,14 @@ from .llm_budget import BudgetExhaustedError, reserve_provider_call
 from .observability import event, elapsed
 
 LOG = logging.getLogger("paper_backend.llm")
+PROVIDERS = ("gemini", "groq", "nvidia", "openrouter", "cloudflare")
+
+
+@dataclass
+class ProviderPacing:
+    lock: asyncio.Lock
+    last_started: float | None = None
+    cooldown_until: float = 0.0
 
 
 class GenerationUnavailableError(RuntimeError):
@@ -24,7 +32,7 @@ class GenerationUnavailableError(RuntimeError):
 
 
 class GenerationConfigurationError(GenerationUnavailableError):
-    """A local database setup failure; rotating provider keys cannot fix it."""
+    """Invalid local configuration/persistence; rotating keys cannot fix it."""
 
 
 @dataclass
@@ -51,9 +59,19 @@ def _extract_json(text: str) -> dict[str, Any]:
 class LLMRouter:
     def __init__(self, settings: Settings):
         self.settings = settings
-        self._key_cursors = {"gemini": 0, "groq": 0, "nvidia": 0}
-        self._groq_window_lock = asyncio.Lock()
-        self._groq_last_started: float | None = None
+        self._key_cursors = dict.fromkeys(PROVIDERS, 0)
+        self._groq_pacing = ProviderPacing(asyncio.Lock())
+
+    def with_settings(self, **changes) -> "LLMRouter":
+        """Workload-specific settings retain process-wide key/pacing state."""
+        child = LLMRouter(replace(self.settings, **changes))
+        child._key_cursors = self._key_cursors
+        child._groq_pacing = self._groq_pacing
+        return child
+
+    @property
+    def _groq_last_started(self):
+        return self._groq_pacing.last_started
 
     async def generate_json(self, *, system: str, prompt: str, fallback: dict[str, Any], transform: Callable[[dict[str, Any]], dict[str, Any]] | None = None, image_base64: str | None = None) -> GenerationResult:
         if not self.settings.llm_enabled:
@@ -78,10 +96,8 @@ class LLMRouter:
                 key_limit = max(1, remaining[0] - 1) if has_alternative else None
                 if provider == "gemini":
                     result = await self._generate_with_key_ring("gemini", system, provider_prompt, attempts, transform, remaining, image_base64, key_limit)
-                elif provider == "groq":
-                    result = await self._generate_with_key_ring("groq", system, provider_prompt, attempts, transform, remaining, key_limit=key_limit)
-                elif provider == "nvidia":
-                    result = await self._generate_with_key_ring("nvidia", system, provider_prompt, attempts, transform, remaining, key_limit=key_limit)
+                elif provider in PROVIDERS:
+                    result = await self._generate_with_key_ring(provider, system, provider_prompt, attempts, transform, remaining, key_limit=key_limit)
                 elif provider == "mock":
                     if self.settings.allow_mock_fallback:
                         result = GenerationResult(fallback, "mock", attempts)
@@ -146,9 +162,25 @@ class LLMRouter:
                 LOG.warning("%s key slot %d unavailable: %s", provider.title(), index + 1, type(error).__name__)
                 if isinstance(error, httpx.HTTPStatusError):
                     LOG.warning("%s request rejected with HTTP %d", provider.title(), error.response.status_code)
+                    if provider == "groq" and error.response.status_code == 429:
+                        try:
+                            delay = float(error.response.headers.get("retry-after", "0"))
+                            if 0 < delay < float("inf"):
+                                self._groq_pacing.cooldown_until = max(self._groq_pacing.cooldown_until, time.monotonic() + min(delay, 3600))
+                        except ValueError:
+                            pass
+                        # All keys share the organisation limit; do not rotate
+                        # through the same exhausted quota in this invocation.
+                        break
         raise GenerationUnavailableError(f"Every configured {provider.title()} key failed to return valid structured JSON.")
 
     async def _request_provider(self, provider: str, system: str, prompt: str, api_key: str, image_base64: str | None = None) -> str:
+        if provider == "openrouter":
+            model = self.settings.openrouter_model
+            if not model or (self.settings.openrouter_free_only and not model.endswith(":free")):
+                raise GenerationConfigurationError("Set OPENROUTER_MODEL to an explicit :free model, or deliberately disable OPENROUTER_FREE_ONLY for paid use.")
+        if provider == "cloudflare" and (not re.fullmatch(r"[a-fA-F0-9]{32}", self.settings.cloudflare_account_id) or not re.fullmatch(r"@cf/[A-Za-z0-9._/-]+", self.settings.cloudflare_model)):
+            raise GenerationConfigurationError("Configure a valid CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_MODEL.")
         if provider == "groq":
             await self._wait_for_groq_window()
         try:
@@ -163,17 +195,22 @@ class LLMRouter:
             return await self._openai_compatible("https://api.groq.com/openai/v1/chat/completions", self.settings.groq_model, system, prompt, api_key, reasoning_format="hidden", max_completion_tokens=self.settings.llm_max_output_tokens)
         if provider == "nvidia":
             return await self._openai_compatible("https://integrate.api.nvidia.com/v1/chat/completions", self.settings.nvidia_model, system, prompt, api_key)
+        if provider == "openrouter":
+            return await self._openai_compatible("https://openrouter.ai/api/v1/chat/completions", self.settings.openrouter_model, system, prompt, api_key, provider="openrouter", extra_payload={"provider": {"data_collection": "deny", "require_parameters": True, **({"max_price": {"prompt": 0, "completion": 0, "request": 0, "image": 0}} if self.settings.openrouter_free_only else {})}})
+        if provider == "cloudflare":
+            return await self._cloudflare(system, prompt, api_key)
         raise RuntimeError("unknown provider")
 
     async def _wait_for_groq_window(self) -> None:
         # Free-tier token throughput is shared by an organisation, not an API
         # key. Keep batches apart instead of rotating rapidly through keys.
-        async with self._groq_window_lock:
-            if self._groq_last_started is not None:
-                delay = self.settings.groq_min_interval_seconds - (time.monotonic() - self._groq_last_started)
-                if delay > 0:
-                    await asyncio.sleep(delay)
-            self._groq_last_started = time.monotonic()
+        async with self._groq_pacing.lock:
+            state = self._groq_pacing
+            next_start = max(state.cooldown_until, (state.last_started + self.settings.groq_min_interval_seconds) if state.last_started is not None else 0)
+            delay = next_start - time.monotonic()
+            if delay > 0:
+                await asyncio.sleep(delay)
+            state.last_started = time.monotonic()
 
     async def provider_status(self) -> dict[str, Any]:
         status: dict[str, Any] = {
@@ -183,6 +220,8 @@ class LLMRouter:
             "groq": {"configured": bool(self.settings.groq_api_keys), "key_count": len(self.settings.groq_api_keys), "model": self.settings.groq_model},
             "nvidia": {"configured": bool(self.settings.nvidia_api_keys), "key_count": len(self.settings.nvidia_api_keys), "model": self.settings.nvidia_model},
             "mock": {"configured": True},
+            "openrouter": {"configured": bool(self.settings.openrouter_api_keys and self.settings.openrouter_model), "model": self.settings.openrouter_model, "free_only": self.settings.openrouter_free_only},
+            "cloudflare": {"configured": bool(self.settings.cloudflare_api_keys and self.settings.cloudflare_account_id), "model": self.settings.cloudflare_model},
         }
         return status
 
@@ -209,7 +248,22 @@ class LLMRouter:
             parts = data["candidates"][0]["content"]["parts"]
             return "".join(part.get("text", "") for part in parts)
 
-    async def _openai_compatible(self, url: str, model: str, system: str, prompt: str, api_key: str, *, reasoning_format: str | None = None, max_completion_tokens: int | None = None) -> str:
+    async def _cloudflare(self, system: str, prompt: str, api_key: str) -> str:
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self.settings.cloudflare_account_id}/ai/run/{self.settings.cloudflare_model}"
+        payload = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}], "max_tokens": self.settings.llm_max_output_tokens, "temperature": 0.2, "response_format": {"type": "json_object"}}
+        async with httpx.AsyncClient(timeout=self.settings.timeout_seconds) as client:
+            response = await client.post(url, headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, json=payload)
+            response.raise_for_status()
+            data = response.json()
+            result = data.get("result") or {}
+            content = result.get("response")
+            if data.get("success") is not True or not isinstance(content, (str, dict)):
+                raise ValueError("Workers AI did not return a successful text response")
+            usage = result.get("usage") or {}
+            event("llm.usage", operation="structured-generation", provider="cloudflare", input_tokens=usage.get("prompt_tokens"), output_tokens=usage.get("completion_tokens"), total_tokens=usage.get("total_tokens"))
+            return json.dumps(content) if isinstance(content, dict) else content
+
+    async def _openai_compatible(self, url: str, model: str, system: str, prompt: str, api_key: str, *, reasoning_format: str | None = None, max_completion_tokens: int | None = None, provider: str | None = None, extra_payload: dict | None = None) -> str:
         payload: dict[str, Any] = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
@@ -222,12 +276,14 @@ class LLMRouter:
             payload["max_completion_tokens"] = max_completion_tokens
         else:
             payload["max_tokens"] = self.settings.llm_max_output_tokens
+        if extra_payload:
+            payload.update(extra_payload)
         async with httpx.AsyncClient(timeout=self.settings.timeout_seconds) as client:
             response = await client.post(url, headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, json=payload)
             response.raise_for_status()
             data = response.json()
             usage = data.get("usage") or {}
-            event("llm.usage", operation="structured-generation", provider="groq" if reasoning_format is not None else "nvidia", input_tokens=usage.get("prompt_tokens"), output_tokens=usage.get("completion_tokens"), total_tokens=usage.get("total_tokens"))
+            event("llm.usage", operation="structured-generation", provider=provider or ("groq" if reasoning_format is not None else "nvidia"), input_tokens=usage.get("prompt_tokens"), output_tokens=usage.get("completion_tokens"), total_tokens=usage.get("total_tokens"))
             content = data["choices"][0]["message"]["content"]
             if not isinstance(content, str):
                 raise ValueError("provider did not return text content")

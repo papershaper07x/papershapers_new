@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-24
+
+- Updated Next.js and its matching lint configuration to 16.4.3 after the production build and npm audit flagged advisories affecting 16.4.0. Updated the lockfile; no peer-dependency bypass.
+
+- Aligned the marketplace integration check with the existing SEO policy: private posting pages remain crawlable to expose noindex headers; API crawling stays blocked.
+
+- Added opt-in OpenRouter/Workers AI text adapters with existing budget/schema enforcement and default OpenRouter free-model restrictions. Shared review/generation Groq pacing and numeric Retry-After cooldown; practice recovery now fingerprints source context/guidance. Added lightweight liveness routes, separate homepage terms acknowledgement and optional public-page Cloudflare measurement with withdrawal. Documented exact external setup and key replacement; Better Stack browser capture and Clarity remain uninstalled. No migration or new package.
+
 ## 2026-10-23
 
 - Implemented public canonicals/social metadata and safe alias redirects, consistent cross-portal navigation, umbrella search copy and structured brand identity. Added per-site robots/sitemaps, offline curriculum discovery with controlled logging, host-specific app identity, source-derived chapter labels with numeric ordering and legacy selection compatibility, regression/crawl tooling and an external acceptance runbook. No new dependencies or database migration.

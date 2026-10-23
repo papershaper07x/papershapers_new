@@ -40,6 +40,11 @@ class BackendContractTests(unittest.TestCase):
         self.assertEqual(payload["status"], "ok")
         self.assertTrue(payload["providers"]["mock"]["configured"])
 
+    def test_liveness_has_no_provider_or_database_details(self) -> None:
+        response = self.client.get("/live")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok", "service": "papershapers-api"})
+
     def test_study_generates_half_and_full_papers(self) -> None:
         catalog = self.client.get("/v1/study/catalog")
         self.assertEqual(catalog.status_code, 200)

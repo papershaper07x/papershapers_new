@@ -6,6 +6,8 @@ Performance: Study navigation streams a lightweight loading message, and shared 
 
 ## Product boundary
 
+24 October 2026: optional OpenRouter/Workers AI text adapters retain existing validators, budgets and attempt limits; provider order is an explicit backend setting. Review-specific routers share Groq pacing with generation. Practice recovery fingerprints source context and guidance; restart after source replacement. Optional public landing-page measurement excludes papers, answers, rooms, forms and dashboards. Homepage terms acknowledgement does not enable analytics or establish a provider audience exception. Better Stack browser capture and Clarity remain absent. See [setup](../../docs/FREE_SERVICES_SETUP.md).
+
 Study Lab helps learners and educators configure focused practice, turn their own material into active revision, and organise research. It owns educational content and generation workflows; it does not own local advertising.
 
 ## Current experience
