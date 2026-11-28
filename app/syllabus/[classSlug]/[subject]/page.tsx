@@ -1,3 +1,4 @@
+import { OfficialStudyLinks } from "../../../papershapers/official-study-links";
 import { pageMetadata, siteHref } from "../../../../lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -22,5 +23,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export default async function SubjectSyllabusPage({ params }: Props) {
   const { classSlug, grade, selection } = await getSelection(params);
-  return <main className="portal-page study-page"><SiteHeader portal="study" user={null} /><section className="study-route page-shell syllabus-content"><Link href={siteHref(`/syllabus/${classSlug}`)}>Back to Class {grade}</Link><p className="kicker">Chapter-led practice</p><h1>Class {grade} {selection.subject}</h1><p>Chapter entries come from the installed curriculum source. Choose chapters currently assigned by your school. This catalogue is not an official current-year CBSE syllabus.</p><Link className="button button--accent" href={siteHref(`/papershapers/tests/new?grade=${grade}&subject=${encodeURIComponent(selection.subject)}`)}>Plan a {selection.subject} practice paper →</Link><ol className="syllabus-chapters">{selection.chapters.map((chapter) => <li key={chapter}>{chapter}</li>)}</ol><p>Generated questions and AI feedback are revision aids and need review; they are not certified examination material.</p></section><SiteFooter portal="study" /></main>;
+  return <main className="portal-page study-page"><SiteHeader portal="study" user={null} /><section className="study-route page-shell syllabus-content"><Link href={siteHref(`/syllabus/${classSlug}`)}>Back to Class {grade}</Link><p className="kicker">Chapter-led practice</p><h1>Class {grade} {selection.subject}</h1><p>Choose the chapters your school has assigned. Check the official references for the textbook and exam syllabus.</p><p><OfficialStudyLinks /></p><Link className="button button--accent" href={siteHref(`/papershapers/tests/new?grade=${grade}&subject=${encodeURIComponent(selection.subject)}`)}>Plan a {selection.subject} practice paper →</Link><ol className="syllabus-chapters">{selection.chapters.map((chapter) => <li key={chapter}>{chapter}</li>)}</ol><p>Generated questions and AI feedback are revision aids and need review; they are not certified examination material.</p></section><SiteFooter portal="study" /></main>;
 }

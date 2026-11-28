@@ -11,17 +11,24 @@ from backend.app.llm_router import GenerationConfigurationError, LLMRouter
 
 
 class ProviderIntegrationTests(unittest.IsolatedAsyncioTestCase):
+    def test_workers_ai_alias_and_canonical_precedence(self):
+        with patch.dict("os.environ", {"WORKER_AI_CLOUDFARE": "test-alias"}, clear=True):
+            self.assertEqual(Settings.from_env().cloudflare_api_keys, ("test-alias",))
+            with patch.dict("os.environ", {"CLOUDFLARE_API_TOKEN": "test-canonical"}):
+                self.assertEqual(Settings.from_env().cloudflare_api_keys, ("test-canonical",))
+
     def router(self, **changes):
         return LLMRouter(replace(Settings.from_env(), database_url=None, groq_min_interval_seconds=0, **changes))
 
     async def test_openrouter_alias_and_paid_model_blocked_before_budget(self):
         with patch.dict("os.environ", {"OPENROUTER_API_KEYS": "", "OPENROUTER_API_KEY": "", "OPENROUTER_KEY": "test-alias-key"}, clear=True):
             self.assertEqual(Settings.from_env().openrouter_api_keys, ("test-alias-key",))
-        router = self.router(openrouter_model="openai/gpt-4o", openrouter_free_only=True)
-        with patch("backend.app.llm_router.reserve_provider_call") as reserve:
-            with self.assertRaises(GenerationConfigurationError):
-                await router._request_provider("openrouter", "system", "prompt", "test-key")
-            reserve.assert_not_called()
+        for model in ("openai/gpt-4o", "EXACT_CURRENT_MODEL_ID_ENDING_IN_:free"):
+            router = self.router(openrouter_model=model, openrouter_free_only=True)
+            with patch("backend.app.llm_router.reserve_provider_call") as reserve:
+                with self.assertRaises(GenerationConfigurationError):
+                    await router._request_provider("openrouter", "system", "prompt", "test-key")
+                reserve.assert_not_called()
 
     async def test_openrouter_routes_with_privacy_and_zero_price_constraints(self):
         router = self.router(openrouter_model="test/model:free", openrouter_free_only=True)
@@ -91,3 +98,12 @@ class ProviderIntegrationTests(unittest.IsolatedAsyncioTestCase):
         status = json.dumps(await router.provider_status())
         self.assertNotIn("private-test", status)
         self.assertNotIn("a" * 32, status)
+
+    async def test_long_retry_after_skips_groq_without_spending_a_call(self):
+        router = self.router(provider_order=("groq", "gemini"), groq_api_keys=("groq-test",), gemini_api_keys=("gemini-test",), allow_mock_fallback=False, llm_max_attempts=1)
+        router._groq_pacing.cooldown_until = 200
+        router._gemini = AsyncMock(return_value='{"ok":true}')
+        with patch("backend.app.llm_router.time.monotonic", return_value=100), patch("backend.app.llm_router.reserve_provider_call") as reserve:
+            result = await router.generate_json(system="s", prompt="p", fallback={})
+        self.assertEqual(result.provider, "gemini")
+        reserve.assert_called_once()

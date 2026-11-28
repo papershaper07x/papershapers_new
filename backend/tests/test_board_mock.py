@@ -1,6 +1,7 @@
 import copy
 import csv
 import json
+import random
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 from backend.app.board_profiles import CHAPTERS, UNITS, profile, slots, chapter_number
 from backend.app.board_mock import validate_question, sources, generate_board_mock, selected_response
+from backend.app.llm_router import ProviderOutputLimit
 from backend.app.study import student_paper
 from backend.app.schemas import StudyPaperRequest
 
@@ -92,14 +94,34 @@ class BoardAssemblyTests(unittest.IsolatedAsyncioTestCase):
                 class FixtureRouter:
                     settings = SimpleNamespace(study_curriculum_csv_path=path)
                     calls = 0
+                    group_sizes = []
+                    rejected_id = None
                     async def generate_json(self, **args):
                         data = json.loads(args["prompt"])
                         if "source_chunks" in data and "questions" in data:
+                            if grade == "12" and not self.rejected_id:
+                                self.rejected_id = random.Random(20261128).choice([q for q in data["questions"] if not q.get("parts")])["id"]
+                                return SimpleNamespace(provider="fixture", value={"checks": [{"id": q["id"], "valid": q["id"] != self.rejected_id, "issues": ["Wrong solution"]} for q in data["questions"]]})
+                            if len(data["questions"]) == 1 and data["questions"][0]["id"] == self.rejected_id:
+                                assert "Corrected worked step" in json.dumps(data["questions"])
                             return SimpleNamespace(provider="fixture", value={"checks": [{"id": q["id"], "valid": True} for q in data["questions"]]})
                         self.calls += 1
+                        self.group_sizes.append(len(data["slots"]))
+                        if grade == "10" and self.calls == 1:
+                            raise ProviderOutputLimit("fixture output limit")
                         values = [fixture_question(slot) for slot in data["slots"]]
-                        if self.calls == 1:
-                            values[0]["marks"] = 99
+                        def compact(node):
+                            node.pop("answer_outline", None)
+                            for part in node.get("parts", []):
+                                compact(part)
+                            if node.get("alternative"):
+                                compact(node["alternative"])
+                        for value in values:
+                            compact(value)
+                            if value["id"] == self.rejected_id and value["marking_scheme"]:
+                                value["marking_scheme"][0]["text"] = "Corrected worked step"
+                        if self.calls == (2 if grade == "10" else 1):
+                            values[0]["marking_scheme"] = []
                         return SimpleNamespace(provider="fixture", value={"questions": values})
                 router = FixtureRouter()
                 with path.open(encoding="utf-8") as source_file:
@@ -107,7 +129,12 @@ class BoardAssemblyTests(unittest.IsolatedAsyncioTestCase):
                 with patch("backend.app.board_mock._read_rows", return_value=rows):
                     paper = await generate_board_mock(router, StudyPaperRequest(user_id="test", grade=grade, subject="Mathematics", mode="board-mock"))
                 self.assertEqual(len(paper["questions"]), 38)
-                self.assertEqual(router.calls, 11)
+                self.assertEqual(paper["generation_metrics"]["verified_questions"], 38)
+                self.assertLessEqual(router.calls, 8 if grade == "10" else 7)
+                if grade == "12":
+                    self.assertEqual(paper["generation_metrics"]["repair_requests"], 2)
+                if grade == "10":
+                    self.assertEqual(router.group_sizes[1:3], [router.group_sizes[0] // 2, (router.group_sizes[0] + 1) // 2])
                 self.assertEqual(paper["exam_profile"]["review_status"], "educator-review-pending")
                 path.write_text("Class,Board,Subject,Chapter,File_Data\n", encoding="utf-8")
                 # Use a new filename because the source loader caches by path.

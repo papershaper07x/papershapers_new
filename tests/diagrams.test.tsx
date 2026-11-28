@@ -6,6 +6,13 @@ import { QuestionDiagram } from "../app/papershapers/question-diagram";
 import type { StudyDiagram } from "../app/papershapers/study-types";
 import katex from "katex";
 import "katex/contrib/mhchem";
+import { readablePracticeText } from "../app/papershapers/content-text";
+
+test("prose emphasis is readable without changing code or mathematics", () => {
+  assert.equal(readablePracticeText("A \\textbf{cloud} and a \textbf{network}."), "A **cloud** and a **network**.");
+  const protectedText = '`\\textbf{x}` and $\\textbf{x}$ and ```python\nprint("\\textbf{x}")\n```';
+  assert.equal(readablePracticeText(protectedText), protectedText);
+});
 
 test("chemistry and calculus notation render without unsupported commands", () => {
   for (const text of [String.raw`\ce{2H2 + O2 -> 2H2O}`, String.raw`\int_0^1 x^2\,dx`, String.raw`\frac{dy}{dx}`]) {

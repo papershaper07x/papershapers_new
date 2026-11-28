@@ -177,7 +177,7 @@ class AssessmentSafetyTests(unittest.TestCase):
         from backend.app.study import _validated_attempt_score
         paper = {"questions": [{"id": "Q1", "marks": 2}]}
         fallback = {"breakdown": [{"question_id": "Q1", "question_text": "Solve", "student_answer": "3", "feedback": "Review", "answer_outline": "3"}]}
-        for marks in [float("nan"), float("inf"), -1, 3]:
+        for marks in [float("nan"), float("inf"), -1, 3, True]:
             result = _validated_attempt_score({"breakdown": [{"question_id": "Q1", "earned_marks": marks}]}, fallback, paper, "gemini")
             self.assertEqual(result["verification"]["status"], "fallback")
 
@@ -189,6 +189,10 @@ class AssessmentSafetyTests(unittest.TestCase):
         self.assertEqual(result["total_marks"], 2)
         self.assertEqual(result["breakdown"][0]["student_answer"], "3")
         self.assertEqual(result["percentage"], 50)
+        self.assertFalse(result["is_demo"])
+        fallback["breakdown"][0]["student_answer"] = "  "
+        blank = _validated_attempt_score({"breakdown": [{"question_id": "Q1", "earned_marks": 1}]}, fallback, paper, "gemini")
+        self.assertEqual(blank["verification"]["status"], "fallback")
 
 
     def test_invalid_production_review_never_saves_length_based_marks(self):

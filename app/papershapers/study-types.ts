@@ -38,6 +38,7 @@ export type StudyPaper = {
   generation_source?: "fresh" | "cached-recovery" | "batch-recovery";
   cached_from_provider?: string;
   reused_questions?: number;
+  generation_metrics?: { provider_calls: number; batches: number; repair_requests: number; verification_groups?: number };
   is_demo: boolean;
   created_at: string;
 };

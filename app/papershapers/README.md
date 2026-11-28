@@ -6,6 +6,20 @@ Performance: Study navigation streams a lightweight loading message, and shared 
 
 ## Product boundary
 
+Class 10 and 12 Maths starter pages serve original questions, worked solutions and official reference links without sign-in or generation. Their share control copies only the public starter URL. Generated board papers retain model-check and educator-review disclosures. Practice feedback validates numeric marks against the paper and rejects marks on blank responses.
+
+Practice generation splits truncated batches within the existing per-paper call budget. When a run reaches that budget, its private status page explains how to retry the same choices and reuse any saved questions.
+
+The planner and study guide link to official NCERT textbooks and the CBSE syllabus. Generated papers are independent practice. Signed-in daytime planner visits can wake the paper service while chapter choices load. A slow catalogue gets a short automatic retry window and a manual retry button after that.
+
+The Study homepage, introduction and study guide link directly to Class 10 Mathematics Standard and Class 12 Mathematics (041) board mocks. A private status page follows each request and the Study desk links to active jobs and recent failures. Each account can run one full paper at a time. Chapter practice remains available for the supported curriculum.
+
+In an eligible pilot deployment, signed-in users can save, replace or remove their personal Gemini key in Study AI settings. Chapter practice offers a per-paper opt-in. The provider receives the selected curriculum and preset practice goal. Board mocks, assessment and other portals use their existing configurations. See the [pilot and deployment limits](../../docs/STUDY_PERSONAL_GEMINI.md).
+
+28 October full-paper revision: daily account slots are ten; failed work still releases capacity. Practice plans output-aware batches (three for the current full-paper format), keeps valid questions and repairs only rejected slots. Board mocks checkpoint progress and group separate solve/check calls by actual payload size. Repeated identical active briefs reuse the same job. The planner displays actual question progress; the paper view adds section links, chapter-mark coverage, measured preparation details and improved code/formula/print handling. Older batching/quota descriptions below are historical; see [the current architecture and release guide](../../docs/FULL_PAPER_GENERATION.md).
+
+28 October: optional Better Stack browser diagnostics can load only on allowlisted public landing pages after renewed measurement consent, alongside any configured Cloudflare beacon. No private paper, room, answer, account or form route starts these tags. Raw browser-error messages, identity/request fields and source context are scrubbed before export. Remote recording/capture settings were confirmed disabled by the operator; see [setup](../../docs/FREE_SERVICES_SETUP.md). No AI provider preference or allowance changed.
+
 24 October 2026: optional OpenRouter/Workers AI text adapters retain existing validators, budgets and attempt limits; provider order is an explicit backend setting. Review-specific routers share Groq pacing with generation. Practice recovery fingerprints source context and guidance; restart after source replacement. Optional public landing-page measurement excludes papers, answers, rooms, forms and dashboards. Homepage terms acknowledgement does not enable analytics or establish a provider audience exception. Better Stack browser capture and Clarity remain absent. See [setup](../../docs/FREE_SERVICES_SETUP.md).
 
 Study Lab helps learners and educators configure focused practice, turn their own material into active revision, and organise research. It owns educational content and generation workflows; it does not own local advertising.

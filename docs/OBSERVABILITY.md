@@ -1,5 +1,11 @@
 # First-party logs and tracing
 
+## 28 October 2026 — optional public browser diagnostics
+
+The first-party tracing described below remains unchanged. Separately, the operator-supplied Better Stack tag now loads into the document head after renewed optional consent on selected public pages; Cloudflare measures eligible traffic. Private workflows do not start these tags. Better Stack automatic pageviews are disabled, and its error hook exports only a generic message, allowlisted type and public static-asset stack locations. Raw error messages, requests, user fields, breadcrumbs and source context are discarded. The operator confirmed replay/fingerprint/interaction/console/heap collection was turned off remotely; those settings must remain off. Better Stack can use anonymous session cookies across sibling domains, as disclosed in the privacy/cookie notices.
+
+Read-only provider authentication succeeded; browser lifecycle verification used stubbed vendor transports and does not prove real ingestion. After deploying, open a normal browser, allow optional measurement, and use Better Stack's Frontend verification/Live tail and the Cloudflare dashboard to confirm delivery. Headless visits may be excluded as bots. See [setup and disable switches](FREE_SERVICES_SETUP.md).
+
 Implemented 11 October 2026. No external analytics account, session replay, browser fingerprinting or new dependency is needed. No production deployment was performed by this change.
 
 ## What you can inspect

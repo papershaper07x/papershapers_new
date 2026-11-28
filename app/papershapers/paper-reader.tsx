@@ -13,12 +13,14 @@ function sectionLabel(section: string) {
 
 function PaperBody({ paper }: { paper: StudyPaper }) {
   const sections = Array.from(new Set(paper.questions.map((q) => q.section)));
+  const chapters = Array.from(new Set(paper.questions.map(q => q.chapter)));
   const duration = paper.time_minutes % 60 === 0 ? `${paper.time_minutes / 60} hours` : `${Math.floor(paper.time_minutes / 60)} hours ${paper.time_minutes % 60} minutes`;
   return <>
     <header className="paper-reader__header">
       <p>Paper Shapers · {paper.exam_profile ? "Board mock draft" : "Selected-chapter practice"}</p>
       <h1>{paper.subject}{paper.exam_profile ? ` (${paper.exam_profile.subject_code})` : ""}</h1>
       <h2>Class {paper.grade} · {paper.board} · Question paper</h2>
+      <p className="exam-paper-kind">{paper.questions.length} questions · {chapters.length} chapters · {paper.paper_size === "full" ? "Full-length" : "Half-length"} practice</p>
       {paper.exam_profile && <p>Academic session {paper.exam_profile.session}</p>}
       <div><span>Time allowed: {duration}</span><span>Maximum marks: {paper.total_marks}</span></div>
     </header>
@@ -27,11 +29,13 @@ function PaperBody({ paper }: { paper: StudyPaper }) {
     {paper.generation_source === "batch-recovery" && <p className="paper-reader__notice paper-reader__recovery">This paper reuses {paper.reused_questions} validated questions from an earlier request for the same brief. The remaining questions were generated to complete the paper.</p>}
     {paper.generation_source === "cached-recovery" && <p className="paper-reader__notice paper-reader__recovery">The paper service was temporarily unavailable, so this is a validated paper previously created from the same brief. It is now saved privately in your library.</p>}
     {paper.is_demo && <p className="paper-reader__notice">Illustrative prototype paper. These are demonstration questions, not a curriculum assessment.</p>}
-    <section className="paper-reader__instructions"><h2>General instructions</h2><ol>{paper.instructions.map((instruction) => <li key={instruction}>{instruction}</li>)}</ol></section>
+    <section className="paper-reader__instructions"><h2>General instructions</h2><ol>{paper.instructions.filter(instruction => !/^Section [A-E]:/i.test(instruction)).map((instruction) => <li key={instruction}>{instruction}</li>)}</ol></section>
+    <nav className="paper-section-index no-print" aria-label="Paper sections">{sections.map((section, index) => <a href={`#paper-section-${index}`} key={section}><strong>Section {sectionLabel(section)}</strong><span>{paper.questions.filter(q => q.section === section).length} questions</span></a>)}</nav>
+    <details className="paper-coverage no-print"><summary>Chapter coverage</summary><ul>{chapters.map(chapter => <li key={chapter}>{chapter}<span>{paper.questions.filter(q => q.chapter === chapter).reduce((sum, q) => sum + q.marks, 0)} marks</span></li>)}</ul></details>
     <div className="paper-reader__questions">{sections.map((section) => {
       const questions = paper.questions.map((question, index) => ({ question, number: index + 1 })).filter(({ question }) => question.section === section);
       const marks = questions.reduce((sum, { question }) => sum + question.marks, 0);
-      return <section className="exam-paper-section" key={section} aria-label={`Section ${sectionLabel(section)}`}>
+      return <section className="exam-paper-section" id={`paper-section-${sections.indexOf(section)}`} key={section} aria-label={`Section ${sectionLabel(section)}`}>
         <header className="exam-section"><h2>Section {sectionLabel(section)}</h2><p>{questions.length} questions · {marks} marks</p></header>
         {questions.map(({ question, number }) => <article key={question.id} className="paper-question">
           <header className="paper-question__meta"><span className="paper-question__number">{number}.</span><strong aria-label={`${question.marks} marks`}>[{question.marks}]</strong></header>

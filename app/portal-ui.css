@@ -304,14 +304,9 @@
     linear-gradient(rgba(217, 184, 95, 0.15) 1px, transparent 1px),
     linear-gradient(90deg, rgba(217, 184, 95, 0.15) 1px, transparent 1px);
   background-size: 30px 30px;
-  animation: bg-grid-drift 40s linear infinite;
   color: #172238;
 }
 
-@keyframes bg-grid-drift {
-  from { background-position: 0 0; }
-  to { background-position: 60px 60px; }
-}
 .study-information__hero { max-width: 1120px; padding-top: clamp(4.2rem, 10vw, 8rem); padding-bottom: clamp(4rem, 8vw, 6.6rem); }
 .study-information__hero h1 { max-width: 920px; margin: .6rem 0 1.3rem; font: 500 clamp(3.2rem, 7vw, 7.3rem)/.88 var(--font-display), "Source Serif 4", Georgia, serif; letter-spacing: -.06em; }
 .study-information__hero h1 em { color: #9a6610; }

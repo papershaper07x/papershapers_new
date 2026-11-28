@@ -89,6 +89,8 @@ export default async function Home() {
 
       <StartHere variant="home" />
 
+      <section className="page-shell study-plans"><p className="kicker">CBSE board preparation</p><h2>Start with Class 10 or 12 Maths.</h2><p>Choose a full-syllabus Maths mock or revise selected chapters. New to Study? The guide walks you through creating a paper and finding it again.</p><a className="text-link" href={siteHref("/papershapers#board-prep")}>See the board practice steps →</a></section>
+
       <section className="page-shell study-plans"><p className="kicker">Support better study habits</p><h2>Free practice. Optional Study Plus.</h2><p>Start with free chapter practice, or explore Study Plus for higher generation limits and queue priority. Voluntary contributions also help support Paper Shapers.</p><a className="text-link" href={siteHref("/papershapers#plans")}>Compare study options →</a></section>
 
       <section className="manifesto" id="principles">

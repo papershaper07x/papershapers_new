@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-11-28
+
+- Added two publicly shareable Maths practice starters with worked solutions and official CBSE references. Removed continuous Study background motion, reduced assessment payloads, and reject marks for blank answers. Practice writing and board verification split truncated batches within the existing call ceilings. Failed jobs explain when retrying can reuse saved question batches. The personal-key pilot refreshes old encryption on use while preserving queued credential versions.
+
+- Added a daytime wake-up when a signed-in student opens the planner, bounded chapter loading recovery, and official NCERT/CBSE references. Removed internal file labels, unfinished tool buttons and placeholder desk stats, and corrected the daily limit shown at checkout.
+
+- Added private, reloadable paper status pages and recent job links in the Study desk. Limited each account to one active full paper, protected recovered jobs from stale worker updates, surfaced provider rate limits and timeouts, and split truncated board batches within the existing call budget.
+- Added Class 10 Mathematics Standard and Class 12 Mathematics board prep links, steps and FAQs with no new frontend dependencies.
+
+## 2026-11-27
+
+- Added an opt-in personal Gemini pilot for chapter practice with encrypted PostgreSQL credentials, replace/remove controls and queue isolation. It is disabled by default. Updated the configured Gemini default to 3.8 Flash and kept model 404 responses from disabling credentials until restart.
+- Updated Next.js and its lint configuration to 16.4.6 and React to 19.2.9.
+- Let the OS assign disposable PostgreSQL test ports so Windows port reservations do not block integration checks.
+
+## 2026-10-28
+
+- Reworked full-paper generation around output-aware groups, bounded chapter context, per-slot repair and recoverable practice/board checkpoints. Grouped mandatory board solve/check by actual payload size; added per-paper call ceilings, active-brief deduplication and owner-scoped progress. Raised daily account slots to ten and default site calls to 100/day, 1,000/month. Added reader section navigation/chapter coverage, preparation metrics and code/formula/print refinements. Reuse working provider keys, skip rejected credentials, and avoid duplicate board solution output. Validate OpenRouter model IDs before spending calls. Corrected prose formatting and print-only controls. No migration or new dependency; backend-first rollout.
+
+- Installed the operator-supplied Better Stack browser bootstrap in the document head after optional public-page consent, with automatic pageviews disabled and browser-error payloads stripped to generic types and public asset locations. Wired the supplied public Home Cloudflare beacon, added disable/override settings, and renewed consent for the additional provider. Private routes, query-bearing pages, privacy signals and withdrawal retain their guards; remote replay/fingerprint/autocapture settings remain operator-controlled.
+- Accepted `WORKER_AI_CLOUDFARE` as a private Workers AI token alias. Confirmed provider authentication with read-only requests, without inference. Updated search setup instructions to reflect the supplied verified Google property, Bing data-preparation screen and accessible public sitemaps. No migration or new dependency.
+
 ## 2026-10-24
 
 - Updated Next.js and its matching lint configuration to 16.4.3 after the production build and npm audit flagged advisories affecting 16.4.0. Updated the lockfile; no peer-dependency bypass.

@@ -30,7 +30,7 @@ export function siteHref(path: string) {
   return configured ? canonicalUrl(path) : path;
 }
 
-export const publicPaths = ["/", "/privacy", "/terms", "/cookies", "/syllabus", "/papershapers", "/papershapers/how-it-works", "/papershapers/study-guide", "/papershapers/for-teachers", "/papershapers/contact", "/papershapers/journal", "/papershapers/membership", "/papershapers/mobile", "/papershapers/dedication", "/noticeboard", "/noticeboard/safety", "/noticeboard/guides"];
+export const publicPaths = ["/", "/privacy", "/terms", "/cookies", "/syllabus", "/papershapers", "/papershapers/how-it-works", "/papershapers/study-guide", "/papershapers/board-practice/class-10", "/papershapers/board-practice/class-12", "/papershapers/for-teachers", "/papershapers/contact", "/papershapers/journal", "/papershapers/membership", "/papershapers/mobile", "/papershapers/dedication", "/noticeboard", "/noticeboard/safety", "/noticeboard/guides"];
 
 export function isPublicPage(path: string) {
   return publicPaths.includes(path) || /^\/syllabus\/class-(?:[1-9]|1[0-2])(?:\/[^/]+)?$/.test(path)

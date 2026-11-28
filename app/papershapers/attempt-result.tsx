@@ -15,7 +15,7 @@ export function AttemptResult({ paperId, attemptId }: { paperId: string; attempt
   return (
     <main className="study-route">
       <section className="result-hero page-shell" style={{ padding: '3rem 0', textAlign: 'center', background: '#f8f5ed', borderRadius: '12px', marginBottom: '2rem' }}>
-        <p style={{ color: '#854d0e', fontWeight: 600, letterSpacing: '0.05em' }}>FORMATIVE REVIEW · {attempt.provider}</p>
+        <p style={{ color: '#854d0e', fontWeight: 600, letterSpacing: '0.05em' }}>PRACTICE FEEDBACK</p>
         <h1 style={{ fontSize: '4rem', margin: '0.5rem 0', color: '#101d38' }}>{attempt.percentage}%</h1>
         <strong style={{ fontSize: '1.25rem', color: '#374151', display: 'block', marginBottom: '1rem' }}>{attempt.earned_marks} / {attempt.total_marks} practice marks</strong>
         <p style={{ maxWidth: '600px', margin: '0 auto 1.5rem', fontSize: '1.1rem', color: '#4b5563' }}>{attempt.summary}</p>

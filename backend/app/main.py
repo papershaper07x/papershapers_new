@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hmac
+import json
+import re
 import asyncio
 import logging
 import sys
@@ -28,8 +30,9 @@ from .marketplace_review import ReviewRequest, review_notice
 from .schemas import StudyAttemptRequest, StudyPaperFeedbackRequest, StudyPaperRequest
 from .study import generate_paper, get_attempt, get_paper, list_papers, submit_attempt, submit_paper_feedback, student_paper
 from .curriculum import catalog
-from .study_jobs import enqueue, job_status, worker
-from .study_quota import DailyQuotaExceeded
+from .study_jobs import enqueue, job_status, recent_jobs, worker
+from .study_quota import DailyQuotaExceeded, FullPaperInProgress
+from .study_credentials import PersonalGeminiError, credential_ciphers, credential_version, remove_credential, save_credential
 from .observability import event, elapsed, request_id, valid_trace_id
 
 # HTTPX INFO logs include full URLs/query strings. Our trace events replace them.
@@ -45,6 +48,10 @@ marketplace_review_slot = asyncio.Lock()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     database.initialize()
+    if settings.study_personal_gemini_enabled:
+        credential_ciphers(settings)
+        with database.connect() as db:
+            db.execute("SELECT version FROM study_gemini_credentials WHERE 1 = 0")
     seed_listings(database)
     task = asyncio.create_task(worker(database, router))
     try:
@@ -62,6 +69,11 @@ app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins),
 @app.exception_handler(DailyQuotaExceeded)
 async def daily_quota_error(_: Request, error: DailyQuotaExceeded):
     return JSONResponse({"detail": str(error)}, status_code=429, headers={"Retry-After": str(error.retry_after)})
+
+
+@app.exception_handler(FullPaperInProgress)
+async def active_full_paper(_: Request, error: FullPaperInProgress):
+    return JSONResponse({"detail": str(error)}, status_code=409)
 
 
 @app.middleware("http")
@@ -100,6 +112,44 @@ def require_write_access(x_backend_secret: str | None = Header(default=None)) ->
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid backend credential")
 
 
+def require_personal_gemini() -> None:
+    if not settings.study_personal_gemini_enabled:
+        raise HTTPException(status_code=404, detail="Personal Gemini keys are unavailable.")
+
+
+@app.get("/v1/study/gemini-credential", dependencies=[Depends(require_write_access), Depends(require_personal_gemini)])
+def gemini_credential_status(user_id: str = Query(min_length=1, max_length=100)) -> JSONResponse:
+    return JSONResponse({"connected": credential_version(database, user_id) is not None}, headers={"Cache-Control": "no-store"})
+
+
+@app.put("/v1/study/gemini-credential", dependencies=[Depends(require_write_access), Depends(require_personal_gemini)])
+async def put_gemini_credential(request: Request, user_id: str = Query(min_length=1, max_length=100)) -> JSONResponse:
+    # Parse the body here so framework validation cannot echo secret input.
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 512:
+            raise HTTPException(status_code=413, detail="The key request is too large.")
+        body.extend(chunk)
+    try:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
+        payload = None
+    key = payload.get("key") if isinstance(payload, dict) else None
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{20,256}", key):
+        raise HTTPException(status_code=422, detail="Enter a valid Gemini API key.")
+    try:
+        await asyncio.to_thread(save_credential, database, settings, user_id, key)
+    except PersonalGeminiError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from None
+    return JSONResponse({"connected": True}, headers={"Cache-Control": "no-store"})
+
+
+@app.delete("/v1/study/gemini-credential", dependencies=[Depends(require_write_access), Depends(require_personal_gemini)])
+def delete_gemini_credential(user_id: str = Query(min_length=1, max_length=100)) -> JSONResponse:
+    remove_credential(database, user_id)
+    return JSONResponse({"connected": False}, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/v1/marketplace/review", dependencies=[Depends(require_write_access)])
 async def marketplace_review(request: ReviewRequest) -> dict:
     if marketplace_review_slot.locked():
@@ -133,7 +183,8 @@ def study_catalog() -> dict:
     try:
         return catalog(settings.study_curriculum_csv_path)
     except (FileNotFoundError, ValueError) as error:
-        raise HTTPException(status_code=503, detail=str(error)) from error
+        logger.warning("Study chapter catalogue unavailable (%s)", type(error).__name__)
+        raise HTTPException(status_code=503, detail="Class and chapter choices are temporarily unavailable.") from None
 
 
 @app.post("/v1/study/papers", dependencies=[Depends(require_write_access)])
@@ -147,9 +198,11 @@ async def create_study_paper(request: StudyPaperRequest) -> dict:
 
 
 @app.post("/v1/study/generation-jobs", status_code=202, dependencies=[Depends(require_write_access)])
-def start_generation(request: StudyPaperRequest) -> dict:
+def start_generation(request: StudyPaperRequest, personal_gemini: bool = False) -> dict:
     try:
-        return {"job": enqueue(database, router, request)}
+        return {"job": enqueue(database, router, request, personal_gemini=personal_gemini)}
+    except PersonalGeminiError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
@@ -163,9 +216,12 @@ def generation_status(job_id: str, user_id: str = Query(min_length=1, max_length
 
 
 @app.get("/v1/study/papers", dependencies=[Depends(require_write_access)])
-def study_history(user_id: str = Query(min_length=1, max_length=100), limit: int = Query(default=20, ge=1, le=50), offset: int = Query(default=0, ge=0, le=10_000)) -> dict:
+def study_history(user_id: str = Query(min_length=1, max_length=100), limit: int = Query(default=20, ge=1, le=50), offset: int = Query(default=0, ge=0, le=10_000), include_jobs: bool = False) -> dict:
     items = list_papers(database, user_id, limit + 1, offset, include_mock=settings.allow_mock_fallback)
-    return {"items": student_paper(items[:limit]), "has_more": len(items) > limit}
+    result = {"items": student_paper(items[:limit]), "has_more": len(items) > limit}
+    if include_jobs:
+        result["jobs"] = recent_jobs(database, user_id)
+    return result
 
 
 @app.get("/v1/study/papers/{paper_id}", dependencies=[Depends(require_write_access)])

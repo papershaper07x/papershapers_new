@@ -1,6 +1,6 @@
 # Paper Shapers
 
-Current production handoff: **22 October 2026**. One Next.js application contains core Home, Study and Nearby. The current target is **Vercel (web) + existing FastAPI worker service + Neon PostgreSQL**. No Netlify build adapter or migration path is required. Follow the Vercel guide below.
+See the [28 November 2026 release handoff](docs/production/README.md) for the outgoing release and its remaining launch checks. One Next.js application contains core Home, Study and Nearby. The deployment uses **Vercel (web) + FastAPI (Render) + Neon PostgreSQL**.
 
 ## Local services with Neon
 
@@ -8,9 +8,21 @@ The local web and API can use the same reviewed Neon database with separate rest
 
 ## Study generation troubleshooting
 
+For rollout readiness, environment settings and verification evidence, see the [production handoff](docs/production/README.md). Acquisition checks for the Class 10 and 12 practice starters are in the [promotion runbook](docs/production/05-marketing-promotion/README.md).
+
+Signed-in planner visits can start a brief backend readiness request between 8 a.m. and 9 p.m. India time. Ordinary planner use works at night. See [free-host activity and recovery](docs/RESOURCE_PLAN.md).
+
+Full-paper status now opens at a private URL and can be found again from the study desk. Start a Class 10/12 board promotion only after the configured provider completes both full Maths mock profiles and an educator checks the output. See [the full-paper release checklist](docs/FULL_PAPER_GENERATION.md).
+
+The [personal Gemini pilot](docs/STUDY_PERSONAL_GEMINI.md) ships disabled. The runbook covers deployment eligibility, the optional database migration and grants, and how to evaluate a new Gemini model before using it for papers.
+
+28 October full-paper update: [generation architecture and release guide](docs/FULL_PAPER_GENERATION.md). Output-aware batches, slot-only repairs and durable board/practice checkpoints reduce repeated work; identical active briefs reuse their job. The planner shows real progress and the reader adds section navigation, chapter coverage and preparation details. Daily account slots are now ten, with default site caps of 100 calls/day and 1,000/month plus per-paper ceilings. Deploy/restart backend before web; hosted environment overrides need an explicit update. No migration or dependency was added.
+
 If generation fails before contacting an AI provider, confirm that the API database has migration `0008_llm_budget` and its runtime grants. Keep `DATABASE_URL` restricted; place the owner connection only in local `backend/.env` as `MIGRATION_DATABASE_URL`. See [backend troubleshooting](backend/README.md#practice-generation-troubleshooting) for the reviewed migration and restart workflow. The planner now generates chapter-practice papers in validated batches; the paper view and A4 print layout use exam-style sections and right-margin marks. Official subject blueprints remain separate from adapted 40/80-mark chapter practice.
 
 ## Start here
+
+28 October services update: operator-supplied Better Stack and core Home Cloudflare public identifiers are wired into production-only, consented public-page monitoring. Browser errors are scrubbed; private workflows do not start these tags. Separate portal beacon tokens remain optional. See [the setup guide](docs/FREE_SERVICES_SETUP.md) for Google/Bing sitemap submissions, disable switches and deployed acceptance. Read-only provider authentication succeeded; no inference or production deployment was performed.
 
 - [Free services setup](docs/FREE_SERVICES_SETUP.md): exact Better Stack settings, UptimeRobot, Google/Bing verification, opt-in Cloudflare traffic measurement and backend OpenRouter/Workers AI configuration. Replace any exposed provider key before use. No external setup or deployment is implied.
 

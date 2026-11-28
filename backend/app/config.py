@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -49,8 +49,8 @@ class Settings:
     llm_max_output_tokens: int = 8192
     llm_max_input_chars: int = 60000
     llm_max_attempts: int = 2
-    llm_daily_call_limit: int = 20
-    llm_monthly_call_limit: int = 100
+    llm_daily_call_limit: int = 100
+    llm_monthly_call_limit: int = 1000
     llm_enabled: bool = True
     groq_min_interval_seconds: float = 60.0
     gemini_thinking_budget: int = 1024
@@ -60,6 +60,8 @@ class Settings:
     cloudflare_api_keys: tuple[str, ...] = ()
     cloudflare_account_id: str = ""
     cloudflare_model: str = "@cf/meta/llama-3.1-8b-instruct"
+    study_personal_gemini_enabled: bool = False
+    study_credential_keys: tuple[str, ...] = field(default=(), repr=False)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -73,7 +75,7 @@ class Settings:
             provider_order=_split(os.getenv("LLM_PROVIDER_ORDER", "gemini,groq,nvidia")),
             timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "45")),
             gemini_api_keys=_split(os.getenv("GEMINI_API_KEYS", os.getenv("GEMINI_API_KEY", ""))),
-            gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
             groq_api_keys=_split(os.getenv("GROQ_API_KEYS", os.getenv("GROQ_API_KEY", ""))),
             groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
             nvidia_api_keys=_split(os.getenv("NVIDIA_API_KEYS", os.getenv("NVIDIA_API_KEY", ""))),
@@ -85,15 +87,17 @@ class Settings:
             llm_max_output_tokens=int(os.getenv("LLM_MAX_OUTPUT_TOKENS", "8192")),
             llm_max_input_chars=int(os.getenv("LLM_MAX_INPUT_CHARS", "60000")),
             llm_max_attempts=int(os.getenv("LLM_MAX_ATTEMPTS", "2")),
-            llm_daily_call_limit=int(os.getenv("LLM_DAILY_CALL_LIMIT", "20")),
-            llm_monthly_call_limit=int(os.getenv("LLM_MONTHLY_CALL_LIMIT", "100")),
+            llm_daily_call_limit=int(os.getenv("LLM_DAILY_CALL_LIMIT", "100")),
+            llm_monthly_call_limit=int(os.getenv("LLM_MONTHLY_CALL_LIMIT", "1000")),
             llm_enabled=os.getenv("LLM_ENABLED", "true").lower() == "true",
             groq_min_interval_seconds=max(0, min(120, float(os.getenv("GROQ_MIN_INTERVAL_SECONDS", "60")))),
             gemini_thinking_budget=max(0, min(4096, int(os.getenv("GEMINI_THINKING_BUDGET", "1024")))),
             openrouter_api_keys=_split(os.getenv("OPENROUTER_API_KEYS") or os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTER_KEY", "")),
             openrouter_model=os.getenv("OPENROUTER_MODEL", "").strip(),
             openrouter_free_only=os.getenv("OPENROUTER_FREE_ONLY", "true").lower() == "true",
-            cloudflare_api_keys=_split(os.getenv("CLOUDFLARE_API_TOKEN", "")),
+            cloudflare_api_keys=_split(os.getenv("CLOUDFLARE_API_TOKEN") or os.getenv("WORKER_AI_CLOUDFARE", "")),
             cloudflare_account_id=os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip(),
             cloudflare_model=os.getenv("CLOUDFLARE_AI_MODEL", "@cf/meta/llama-3.1-8b-instruct").strip(),
+            study_personal_gemini_enabled=os.getenv("STUDY_PERSONAL_GEMINI_ENABLED") == "true",
+            study_credential_keys=_split(os.getenv("STUDY_CREDENTIAL_ENCRYPTION_KEYS", "")),
         )

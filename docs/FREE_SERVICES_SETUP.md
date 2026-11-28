@@ -1,6 +1,16 @@
-# Free services setup — 24 October 2026
+# Free services setup — 28 October 2026
 
 This guide targets the current proof of concept: one Next.js application on Vercel, a separate Python API/worker, and Neon. These are setup instructions, not evidence that external accounts or production were configured. No paid request, DNS update, hosted migration or deployment was performed by this change.
+
+## 28 October update and current setup
+
+The operator reports the OpenRouter key was replaced, Better Stack collection switches were disabled, and UptimeRobot was configured. Read-only checks returned HTTP 200 for OpenRouter key authentication and the Workers AI account/model catalogue; no inference was performed. Existing canonical Workers AI token/account variables and an explicit free OpenRouter model are present locally. `WORKER_AI_CLOUDFARE` is now accepted as an alternative token variable. The current provider order still starts with Groq/Gemini; Workers AI credentials alone do not change selection.
+
+The supplied public Better Stack application token and Home Cloudflare beacon are now wired into production-only optional public-page consent. An older Cloudflare-only acceptance does not start Better Stack: the choice version was renewed. Error hooks strip raw messages, identity, requests, breadcrumbs and source context. No replay/click/console/fingerprint capture should be enabled in the remote Better Stack settings.
+
+The Google screenshot shows the domain property already has historical search data; it is not waiting for domain setup. Open **Sitemaps** in its left menu and submit the three full sitemap URLs in section 5. Then use **URL inspection** for a public landing URL. No Google Cloud Console project is required for those steps. The Bing screenshot is its data-preparation screen; once a site is added, Bing says initial analytics usually takes 48 hours. Open its menu → Sitemaps, submit/confirm the URLs and check later rather than recreating verification.
+
+Live sitemap checks returned HTTP 200 and XML: Home 108 URLs, Study 12, Nearby 5. Those are observed snapshot counts, not promises of completeness or indexing. Production `/api/health` still returned 404; redeploy the web before selecting this new endpoint in UptimeRobot. No alert-delivery or search-console submission was performed on the operator account.
 
 ## What is ready in the repository
 
@@ -8,19 +18,19 @@ This guide targets the current proof of concept: one Next.js application on Verc
 | --- | --- | --- |
 | Homepage terms acknowledgement | Versioned acknowledgement in this browser, separate from analytics | Deploy web. This is not account-linked consent evidence, age verification, or an access gate. Deep links remain usable. |
 | Optional traffic measurement | Cloudflare beacon after explicit opt-in, selected public landing pages only | Create Web Analytics sites, configure the public token, deploy and check the dashboard |
-| Better Stack | Existing first-party tracing remains; browser tag deliberately not installed | Turn off invasive defaults, review settings and integration before adding the supplied tag |
+| Better Stack | Consented public-page head bootstrap and scrubbed browser-error hook | Keep confirmed remote capture settings off; redeploy and verify real ingestion |
 | Uptime | `/api/health` web and `/live` backend liveness routes | Configure one monitor service and verify delivery to your own email |
 | OpenRouter | Server-side adapter accepts `OPENROUTER_KEY`; explicit free-model guard | Revoke the exposed key, replace it privately, choose a model and provider order |
 | Workers AI | Backend REST adapter; no frontend migration needed | Create limited token, copy account ID, choose model/order, restart backend |
 | Reliability | Shared Groq pacing for Study/review, numeric Retry-After cooldown, source-aware practice recovery | Deploy backend first; verify representative jobs |
 
-There are no Clarity scripts, replay libraries, new packages or migrations. Existing Gemini/NVIDIA settings are not changed. New adapters do not add themselves to the provider order. Existing global limits are unchanged.
+There are no Clarity scripts, new packages or migrations. Better Stack includes its own browser SDK; its recording features are controlled by the confirmed remote settings. Existing Gemini/NVIDIA settings are not changed. New adapters do not add themselves to the provider order. Existing global limits are unchanged.
 
 Validation also found a security advisory against the existing Next.js 16.4.0 release. Next.js and its matching lint configuration were patched to 16.4.3 with a lockfile update. Deploying the patched web build is required for hosted instances to receive that fix.
 
 ## 1. First replace the exposed OpenRouter key
 
-The key pasted into the conversation must be considered exposed. In OpenRouter, open Settings → API Keys, revoke that key and create a replacement. Disable automatic credit top-ups and set any key/account spending limit available to you. Do not send the replacement through chat or put it in a `NEXT_PUBLIC_` variable.
+The operator confirmed the previously exposed key was replaced, and read-only authentication succeeded. The following remains the procedure for any future exposed key: In OpenRouter, open Settings → API Keys, revoke that key and create a replacement. Disable automatic credit top-ups and set any key/account spending limit available to you. Do not send the replacement through chat or put it in a `NEXT_PUBLIC_` variable.
 
 Edit ignored `backend/.env` privately:
 
@@ -79,7 +89,7 @@ Sources: [REST setup](https://developers.cloudflare.com/workers-ai/get-started/r
 
 Your supplied snippet is a browser instrumentation tag, not an uptime monitor or server log drain. Its application token is intended for browser use, but the API keys for other Better Stack products are separate secrets.
 
-You confirmed these switches have not yet been changed. Do the following **before installing the tag**:
+On 28 October you confirmed these settings were completed. The tag is now installed behind renewed optional consent. Retain these settings; use this checklist if the application is recreated:
 
 1. Open Better Stack → **Applications** → your application → **Configure application** → **Frontend**.
 2. Under **What should we collect?**, set these to **OFF**:
@@ -89,11 +99,11 @@ You confirmed these switches have not yet been changed. Do the following **befor
    - Auto-capture identified user events.
    - Collect console.logs.
    - Record JS heap memory.
-3. For an initial frontend-error integration, also set **Record website analytics OFF**; use Cloudflare for traffic measurement rather than duplicate collection.
-4. Leave **Collect frontend errors ON** and optionally **Record web vitals ON**, then review whether error messages/stack URLs can contain private information. A later integration must scrub payloads and exclude private workflows before sending anything. Masking HTML alone does not scrub exception text or network URLs.
+3. For this frontend-error integration, also keep **Record website analytics OFF**; use Cloudflare for traffic measurement rather than duplicate collection.
+4. Leave **Collect frontend errors ON** and optionally **Record web vitals ON**, then review whether error messages/stack URLs can contain private information. The implemented integration scrubs error payloads and excludes private workflows before starting the tag. Masking HTML alone does not scrub exception text or network URLs.
 5. Check sampling, shortest practical retention and team access. Do not call `betterstack('user', ...)` with student identity.
 6. Save the configuration. The tag is generated remotely from these settings, so changing them can affect already deployed tags without a redeploy.
-7. Review the separate privacy/consent integration and test outgoing requests on a staging public page before adding the snippet. The provided snippet was **not** pasted into the root layout in this change. This prevents its current defaults from collecting student screens or cross-subdomain sessions.
+7. The supplied bootstrap is appended to `document.head` after optional consent. It disables automatic pageviews and scrubs browser errors to generic type/message and public static-asset stack locations. No user-identification calls are made. Verify outgoing requests on a public page in a regular browser after deployment. The remote tag can still use `_bs` session/anonymous cookies spanning subdomains, as disclosed in the cookie notice.
 
 You can use Better Stack for uptime immediately instead. Choose it or UptimeRobot for alerts, rather than maintaining duplicate alert systems. Confirm that your account plan permits your intended usage.
 
@@ -162,7 +172,7 @@ This is a different token and product from Workers AI. It does not require a DNS
 2. Add the production hostname. Repeat for the other portal hosts if using separate per-host sites.
 3. Choose **manual JavaScript installation**. Do not enable automatic Cloudflare beacon injection as well: it can double-count and bypass this application's opt-in/path restrictions.
 4. From the provided snippet, copy only the public `data-cf-beacon` **token**. Do not paste the entire script into the layout.
-5. Set `NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN` in Vercel Production (and `.env.local` for a deliberate local production test), then rebuild/redeploy. It is a public beacon token, not a secret.
+5. Your supplied Home beacon is now the public code default and is set locally. `NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN` can override it. Rebuild/redeploy the web to activate the code. It is a public beacon token, not a secret. `NEXT_PUBLIC_BETTERSTACK_TOKEN` can override the supplied Better Stack application token; `NEXT_PUBLIC_BETTERSTACK_ENABLED=false` disables Better Stack, and `NEXT_PUBLIC_MONITORING_ENABLED=false` disables both integrations after redeploy.
 6. If the dashboard issues separate tokens per host, also set `NEXT_PUBLIC_CLOUDFLARE_STUDY_TOKEN` and `NEXT_PUBLIC_CLOUDFLARE_NEARBY_TOKEN`. The loader selects by route. The main token is used for core Home; portal tokens must be configured explicitly to measure their landing pages.
 7. Open a private/incognito browser window on the homepage. The default sends no beacon. Choose **Allow optional analytics** to opt in; accepting the separate terms does not opt in.
 8. In browser Network tools, look for `beacon.min.js` and Cloudflare collection requests only after opt-in on an eligible page. Try **Continue without analytics** and confirm no script is loaded in a fresh document. Global Privacy Control/Do Not Track also suppress loading.
@@ -190,18 +200,18 @@ Sources checked 24 October 2026: [Clarity FAQ](https://learn.microsoft.com/en-us
 3. Configure Web Analytics tokens if desired, then deploy the web. No database migration is required.
 4. Verify terms and analytics remain separate; refusal must leave browsing/Study usable. Verify private routes in a fresh document have no analytics requests, and withdrawal stops future collection.
 5. Configure external monitoring, verify alert delivery, then verify Google/Bing ownership and sitemap processing.
-6. Complete Better Stack's settings review before installing any browser tag. Do not assume its account creation means frontend ingestion works.
+6. Keep Better Stack's confirmed collection settings off; verify real ingestion after deployment. Account creation and simulated transport do not prove frontend delivery.
 
 At the unchanged defaults, 100 calls/month can support at most about 20 fresh full chapter papers (five calls each), or five board mocks (at least twenty each), before retries, feedback and moderation. These are theoretical workload calculations, not measured traffic or guaranteed capacity. Workload-specific budget allocation, distributed rate limiting, automated deletion and a reviewed reusable-content catalogue remain separate future work. One backend process remains the pilot deployment assumption.
 
 ## Local verification evidence
 
-- Production build and `npm test`: passed, 69 frontend tests.
-- `npm run backend:test`: passed, 88 tests with mocked provider transport; no real provider request.
+- Production build and `npm test`: passed, 70 frontend tests.
+- `npm run backend:test`: passed, 89 tests with mocked provider transport; no real provider request.
 - `npm run lint`: zero errors, nine existing warnings.
 - `npm run test:e2e:marketplace`: 45 checks passed against disposable PGlite and stubbed moderation. The outdated robots assertion was aligned with the current crawlable/noindex policy.
 - `npm run audit:deployment`: 77 local traces, no reported packaging problems. This is not a measurement of hosted Linux memory or bundle size.
 - `npm audit --omit=dev`: zero reported vulnerabilities after the 16.4.3 patch.
-- Headless Chrome checked 390/768/1440-pixel layouts with no horizontal overflow. A stubbed Cloudflare script verified separate terms/analytics decisions, explicit opt-in, withdrawal, client navigation teardown, query/auth exclusion, GPC and blocked-storage failure. Screenshots were inspected locally. These checks do not establish real Cloudflare delivery, provider suitability, live moderation accuracy or hosted account setup.
+- Headless Chrome checked 390/768/1440-pixel layouts with no horizontal overflow. Stubbed Cloudflare and Better Stack scripts verified separate terms/measurement decisions, explicit opt-in, both tags in the document head, bootstrap configuration before init, scrubbed browser errors, withdrawal, client navigation teardown, query/auth exclusion, GPC, blocked-storage failure and renewed acceptance after old Cloudflare-only consent. Screenshots were inspected locally. These checks do not establish real Cloudflare delivery, provider suitability, live moderation accuracy or hosted account setup.
 
 The local preview was stopped after verification. Production acceptance and external account actions remain the operator steps above.

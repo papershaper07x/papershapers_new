@@ -9,6 +9,7 @@ from typing import Any, Iterator, Mapping
 
 
 SQLITE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS study_gemini_credentials (user_id TEXT PRIMARY KEY, version TEXT NOT NULL, ciphertext TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS llm_call_budget (id TEXT PRIMARY KEY, day_key TEXT NOT NULL, month_key TEXT NOT NULL, daily_calls INTEGER NOT NULL, monthly_calls INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS generated_papers (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, paper_size TEXT NOT NULL, board TEXT NOT NULL, grade TEXT NOT NULL, subject TEXT NOT NULL, chapters_json TEXT NOT NULL, provider TEXT NOT NULL, status TEXT NOT NULL, paper_json TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS generated_papers_user_idx ON generated_papers(user_id, created_at DESC);

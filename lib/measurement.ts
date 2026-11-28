@@ -1,4 +1,4 @@
-export const NOTICE_VERSION = "2026-10-24";
+export const NOTICE_VERSION = "2026-10-28";
 export const PREFERENCE_KEY = "papershapers:measurement:v1";
 export const STORAGE_BLOCKED = "storage-blocked";
 

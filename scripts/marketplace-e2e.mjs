@@ -10,9 +10,9 @@ import {randomFillSync} from 'node:crypto';
 
 const db=await PGlite.create();
 for(const name of (await readdir('database/migrations')).filter(name=>name.endsWith('.sql')).sort())await db.exec(await readFile(`database/migrations/${name}`,'utf8'));
-const socket=new PGLiteSocketServer({db,host:'127.0.0.1',port:55439,maxConnections:10});
+const socket=new PGLiteSocketServer({db,host:'127.0.0.1',port:0,maxConnections:10});
 await socket.start();
-const databaseUrl='postgresql://postgres:postgres@127.0.0.1:55439/postgres';
+const databaseUrl='postgresql://postgres:postgres@'+socket.getServerConn()+'/postgres';
 let catalogCalls=0;
 const backend=createServer(async(request,response)=>{
  if(request.url==='/v1/study/catalog'){

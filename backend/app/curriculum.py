@@ -102,17 +102,17 @@ def catalog(path: Path) -> dict[str, Any]:
             subjects.append({"board": board, "subject": subject, "chapters": sorted(set(chapters), key=chapter_sort_key)})
         if subjects:
             classes.append({"grade": grade, "class_label": labels.get(grade, f"Class {grade}"), "subjects": subjects})
-    return {"source": path.name, "classes": classes}
+    return {"source": "Study chapter catalogue", "classes": classes}
 
 
 def validate_selection(path: Path, board: str, grade: str, subject: str, chapters: list[str]) -> dict[str, Any]:
     data = catalog(path)
     grade_entry = next((item for item in data["classes"] if item["grade"] == grade), None)
     if grade_entry is None:
-        raise ValueError(f"Class {grade} is not available in the installed curriculum source")
+        raise ValueError(f"Class {grade} does not currently have practice chapters.")
     subject_entry = next((item for item in grade_entry["subjects"] if _normal(item["subject"]) == _normal(subject) and _normal(item["board"]) == _normal(board)), None)
     if subject_entry is None:
-        raise ValueError(f"{subject} is not available for Class {grade} in the installed curriculum source")
+        raise ValueError(f"{subject} does not currently have practice chapters for Class {grade}.")
     known = {_normal(chapter): chapter for chapter in subject_entry["chapters"]}
     # Existing saved briefs may still use an earlier extracted title.
     for row in _read_rows(str(path)):

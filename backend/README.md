@@ -1,5 +1,11 @@
 # Local backend
 
+Personal Gemini credentials persist in PostgreSQL and are decrypted in the worker as needed. The feature ships disabled. See the [pilot runbook](../docs/STUDY_PERSONAL_GEMINI.md) for backend requirements, database grants and encryption key management. The default Gemini model is now `gemini-3.8-flash`. An explicit `GEMINI_MODEL` setting still takes precedence.
+
+Full papers now use output-aware groups and per-slot acceptance/repair. Both practice and board mocks checkpoint accepted work; board solve/check remains mandatory and is grouped by actual payload size. Identical active account briefs share one job. Daily allowance is ten; default site calls are 100/day and 1,000/month, with ten/twelve-call practice/board ceilings. Owner-only progress is additive to the v1 job contract. See [architecture, limits and rollout](../docs/FULL_PAPER_GENERATION.md). Restart the API after updating code or environment settings.
+
+28 October: `WORKER_AI_CLOUDFARE` is accepted as an alias for the private Workers AI API token; nonempty `CLOUDFLARE_API_TOKEN` takes precedence. The account ID is still separate. Current local canonical credentials authenticated successfully through read-only provider endpoints, without inference. Provider order remains explicit and the unchanged two-attempt ceiling is shared across configured vendors.
+
 Optional OpenRouter/Workers AI setup, private environment variables, model selection, unchanged budgets, liveness endpoints and the exposed-key replacement procedure are in [the services guide](../docs/FREE_SERVICES_SETUP.md). `OPENROUTER_KEY` is accepted, but key presence alone does not activate a provider. Choose its model and explicit provider order; restart after changes. Existing Gemini configuration is retained. Review routers share Groq pacing, including numeric Retry-After cooldown. Practice cache/checkpoints fingerprint source context and guidance; restart after replacing curriculum files. No migration or new dependency is required.
 
 Curriculum labels recover explicit numbered chapter headings from installed text and sort naturally. Original records and legacy selection strings are preserved; both old and cleaned briefs match the same source context. The scraper uses the same parser. Refresh the web discovery snapshot after changing class/subject coverage; see [SEO operations](../docs/SEO_IMPLEMENTATION.md). No provider calls or schema migration are needed for these corrections.
@@ -26,7 +32,7 @@ Useful commands:
 
 The PostgreSQL adapter escapes literal SQL percent signs before converting question-mark bind parameters for psycopg. This is required for the worker's `LIKE 'job-running:%'` query; without it, PostgreSQL jobs can remain queued although startup/health succeeds. `npm run test:postgres:study` exercises the worker over an isolated local PostgreSQL-compatible socket with mocked generation.
 
-Daily Study admission is enforced here from account-owned generated-paper and attempt rows, with an atomic per-account reservation before provider work. Failed jobs and feedback do not use the five daily slots; active jobs reserve capacity, and completed results remain charged. Synchronous crash reservations have bounded leases. This is independent of the site's persistent provider-call ceiling, which still charges failed outbound calls. Deploy this backend before deploying the web proxy that stops charging its old daily attempt counter. Existing tables/grants suffice; no migration or blanket quota reset is required.
+Daily Study admission is enforced here from account-owned generated-paper and attempt rows, with an atomic per-account reservation before provider work. Failed jobs and feedback do not use the ten daily slots; active jobs reserve capacity, and completed results remain charged. Synchronous crash reservations have bounded leases. This is independent of the site's persistent provider-call ceiling, which still charges failed outbound calls. Deploy the backend before the web proxy when changing these limits.
 
 Neon pooled runtime URLs are supported. The database adapter applies its 10-second statement timeout with `SET LOCAL` inside each transaction, rather than sending unsupported startup options to the pooler. Keep using the restricted runtime role; this fix does not require changing database credentials.
 
@@ -48,7 +54,7 @@ Create keys in the provider account consoles; do not paste them into source file
 
 | Provider | Key variable | Default model | API response accepted by the router |
 | --- | --- | --- | --- |
-| Gemini | `GEMINI_API_KEYS` | `gemini-2.5-flash` | Gemini `generateContent` JSON, with text extracted from candidate parts |
+| Gemini | `GEMINI_API_KEYS` | `gemini-3.8-flash` | Gemini `generateContent` JSON, with text extracted from candidate parts |
 | Groq | `GROQ_API_KEYS` | `openai/gpt-oss-20b` | OpenAI-compatible `choices[0].message.content` JSON text |
 | NVIDIA NIM | `NVIDIA_API_KEYS` | `nvidia/nemotron-3-super-120b-a12b` | OpenAI-compatible `choices[0].message.content` JSON text |
 
@@ -99,11 +105,11 @@ Generation accepts bounded version-1 diagram specifications and retries invalid 
 The backend serves Study and marketplace routes only. Startup no longer requires retired pipeline migrations or seeds feed fixtures. Run `backend.ps1 migrate` using an owner credential to apply the one-time `0006_retire_portal.sql` cleanup on existing installations. Limited runtime credentials cannot drop owner-managed tables.
 
 ## Paper generation jobs
-`POST /v1/study/generation-jobs` queues a validated brief and returns 202. `GET /v1/study/generation-jobs/{id}?user_id=...` returns queued/generating/ready/failed and requires the shared secret. Next.js supplies the signed-in user ID. A lifespan worker processes one generation at a time per API process, with a 240-second execution budget and 300-second recovery lease. Deploy the backend before the frontend; retain the synchronous paper endpoint for existing clients.
+`POST /v1/study/generation-jobs` queues a validated brief and returns 202. `GET /v1/study/generation-jobs/{id}?user_id=...` returns queued/generating/ready/failed and requires the shared secret. Next.js supplies the signed-in user ID. The worker handles one generation at a time per API process. Identical active requests reuse their job. A second different full paper for the same account returns 409. Run limits are 420 seconds for half practice, 660 for full practice and 1,500 for board mocks, with a 60-second lease margin. Deploy the backend before the frontend. The synchronous endpoint remains available for existing clients.
 Jobs use existing `generated_papers` columns, so no owner migration is needed. They stay out of paper readers, archives and assessment until status becomes generated. Graceful shutdown releases claims; a crash leaves a lease that can be reclaimed. Completed output replaces the queued brief at the same ID. Failed records remain private for diagnosis; logs include exception types without provider credentials or student content.
 
 ## Board mock draft lifecycle
-Board profiles are versioned in board_profiles.py. Only CBSE 2026–27 Maths (041) at X Standard / XII is supported. Queue admission checks complete source coverage. Board jobs have a 900-second model budget and a 960-second crash recovery lease; the planner polls for up to 20 minutes. They reuse existing paper JSON storage, with no schema migration. Completed paper JSON retains source hashes/chunk offsets, private worked solutions and per-step marking. Public paper/history responses redact grading fields recursively. Submission binds structured OR choices to one selected rubric and carries case-study parts into assessment. Formative scores remain model reviews.
+Board profiles are versioned in board_profiles.py. CBSE 2026–27 Maths (041) at X Standard / XII is supported. Admission checks complete source coverage. A provider output-limit response can split an oversized writing batch within the same paper call budget. Only complete papers that pass solve/check can be saved. Existing paper JSON stores checkpoints and progress. Completed paper JSON retains source hashes/chunk offsets, private worked solutions and per-step marking. Public paper/history responses redact grading fields recursively. Submission binds structured OR choices to one selected rubric and carries case-study parts into assessment. Formative scores remain model reviews.
 
 Operator export: `python backend/scripts/export_board_review.py --paper-id ID --user-id OWNER --output work/review.json`. This reads a private local/operator database and includes answer material; it is not a student download. Have an educator inspect complete papers, keys, subparts, alternatives, figures and timing. The export never changes review status. No reviewed or official-exam claim is made before that human work.
 
@@ -112,7 +118,7 @@ Operator export: `python backend/scripts/export_board_review.py --paper-id ID --
 Apply owner migration `0007_billing` before setting `BILLING_ENABLED=true`. The migration runner grants the configured backend runtime SELECT on `billing_orders`; Razorpay keys belong only to the web runtime. The queue checks paid unexpired membership grants from the database. Paid recent jobs precede free recent jobs, while jobs older than ten minutes rank first by age to prevent starvation. Running jobs are not preempted; provider latency and limits do not change. Contributions never grant priority. Keep the backend/web feature flags coordinated. See `docs/BILLING_AND_MOBILE.md`.
 
 ## Provider-call safety
-Apply 0008_llm_budget and backend runtime grants before restart. Each outgoing call reserves shared persistent daily/monthly allowance, including failed keys and all providers. Defaults: 20/day, 100/month, two attempts per router invocation, 8192 output tokens and 60000 input characters. Set LLM_ENABLED=false to pause new router calls. See docs/AI_COST_CONTROLS.md; counts are not a currency spending guarantee.
+Apply 0008_llm_budget and backend runtime grants before restart. Each outgoing call reserves shared persistent daily/monthly allowance, including failed keys and all providers. Defaults are 100/day, 1,000/month, two attempts per router invocation, 8,192 output tokens and 60,000 input characters. Set LLM_ENABLED=false to pause new router calls. See docs/AI_COST_CONTROLS.md for how to bound usage.
 
 
 ## Runtime tracing

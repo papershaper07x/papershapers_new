@@ -17,12 +17,12 @@ Already present: social metadata, sitemap, robots, branded 404, skip link, reduc
 | 1 | Aggregate traffic and funnel measurement | Learn where discovery and practice break down | Partial: first-party coarse page-request counts and operational generation/assessment events; no unique visitors or per-person funnel; dashboard remains planned |
 | 1 | Operational tracing | Diagnose slow/failed generation | Implemented: request IDs, API/provider duration and status, durable queue trace and token usage in private hosting logs; see OBSERVABILITY.md |
 | 1 | Performance and reliability baseline | Monitor real device loading and failures | Planned: sampled LCP, INP and CLS plus sanitised error counts, without replay; define retention and access before collection |
-| 2 | Contextual first-run guidance | Explain planner → attempt → feedback | Planned: dismissible inline guidance, not blocking tours; preserve keyboard access |
+| 2 | Contextual first-run guidance | Explain planner → attempt → feedback | The landing, starter pages and study guide link directly to the Class 10/12 planner and explain how to return to a running request |
 | 2 | Visible save/recovery status | Reduce uncertainty during attempts | Audit existing draft flow before changing; distinguish device draft from server submission and support expired sessions |
-| 2 | Share public curriculum links | Make useful discoveries easy to send | Planned: native Web Share with copy fallback and inline success/error; exclude private papers and rooms |
+| 2 | Share public practice links | Make useful discoveries easy to send | Implemented for Class 10/12 Maths starters with native sharing and clipboard fallback |
 | 2 | Progress and achievements | Make practice more engaging | Planned: use real saved attempts, optional celebration, reduced-motion support; no invented streaks or scores |
-| 3 | Small interactive practice demo | Let visitors experience the product | Planned: clearly labelled sample, no account required, educational feedback, no fabricated AI response |
-| 3 | Contextual motion polish | Add character to selection and completion | Planned: restrained opacity/transform feedback with reduced-motion fallback; avoid cursor effects and scroll hijacking |
+| 3 | Small interactive practice demo | Let visitors experience the product | Implemented as two static starters with three original questions per grade and native show-solution controls |
+| 3 | Contextual motion polish | Keep interaction responsive | Removed continuous Study background drift and kept existing reduced-motion support for brief effects |
 
 ## Analytics decision
 

@@ -36,7 +36,8 @@ class PracticeGenerationTests(unittest.IsolatedAsyncioTestCase):
             paper, provider = await _generate_practice_batches(router, request, blueprint, _fallback_paper(request, blueprint), 'Local curriculum', 'School instructions')
             self.assertEqual(sum(q['marks'] for q in paper['questions']), blueprint['total_marks'])
             self.assertEqual(len(paper['questions']), sum(s['count'] for s in blueprint['sections']))
-            self.assertTrue(all(len(p['slots']) <= 7 for p in prompts))
+            self.assertTrue(all(len(p['slots']) <= 16 for p in prompts))
+            self.assertLessEqual(len(prompts), 3)
             self.assertEqual(len({q['id'] for q in paper['questions']}), len(paper['questions']))
             self.assertFalse(paper['is_demo'])
             self.assertEqual(provider, 'gemini')
@@ -48,7 +49,7 @@ class PracticeGenerationTests(unittest.IsolatedAsyncioTestCase):
             return GenerationResult(kwargs['transform']({'questions': []}), 'gemini', [])
         router.generate_json = AsyncMock(side_effect=missing)
         blueprint = _blueprint('half')
-        with self.assertRaises(ValueError):
+        with self.assertRaises(GenerationUnavailableError):
             await _generate_practice_batches(router, request, blueprint, _fallback_paper(request, blueprint), 'Local curriculum', '')
 
     async def test_retry_budget_reaches_second_vendor_despite_multiple_first_vendor_keys(self):
@@ -106,12 +107,12 @@ class PracticeGenerationTests(unittest.IsolatedAsyncioTestCase):
         router = LLMRouter(Settings.from_env())
         async def duplicate(**kwargs):
             slots = json.loads(kwargs["prompt"])["slots"]
-            self.assertIn("EXCLUSION LIST", json.loads(kwargs["prompt"])["task"])
+            self.assertIn("Never repeat", json.loads(kwargs["prompt"])["task"])
             questions = [{"id": slot["id"], "text": "Which component executes instructions?", "answer_outline": "The CPU", "options": ["CPU", "Keyboard", "Printer", "Monitor"]} for slot in slots]
             return GenerationResult(kwargs["transform"]({"questions": questions}), "groq", [])
         router.generate_json = AsyncMock(side_effect=duplicate)
         blueprint = _blueprint("half")
-        with self.assertRaisesRegex(ValueError, "Repeated question"):
+        with self.assertRaises(GenerationUnavailableError):
             await _generate_practice_batches(router, request, blueprint, _fallback_paper(request, blueprint), "Local curriculum", "")
 
     async def test_failed_paper_resumes_validated_batches_without_repeating_calls(self):
@@ -146,7 +147,7 @@ class PracticeGenerationTests(unittest.IsolatedAsyncioTestCase):
                 await _generate_practice_batches(*args, database=database)
             fail[0] = False
             paper, _ = await _generate_practice_batches(*args, database=database)
-            self.assertEqual(paper["reused_questions"], 6)
+            self.assertEqual(paper["reused_questions"], 16)
             self.assertEqual(calls.count("Q1"), 1)
             self.assertEqual(len(paper["questions"]), 31)
             self.assertEqual(sum(q["marks"] for q in paper["questions"]), 80)
@@ -156,7 +157,7 @@ class PracticeGenerationTests(unittest.IsolatedAsyncioTestCase):
 
     def test_full_paper_batches_avoid_a_singleton_and_checkpoint_keys_preserve_order(self):
         from backend.app.study import _practice_batches, _practice_checkpoint_key, _source_cache_version
-        self.assertEqual([len(batch) for batch in _practice_batches(list(range(31)))], [6, 6, 6, 6, 7])
+        self.assertEqual([len(batch) for batch in _practice_batches([{"type":"mcq"}] * 31)], [16, 15])
         first = StudyPaperRequest(user_id="a", grade="11", subject="Computer Science", chapters=["A", "B"])
         second = first.model_copy(update={"chapters": ["B", "A"]})
         self.assertNotEqual(_practice_checkpoint_key(first, "v"), _practice_checkpoint_key(second, "v"))

@@ -8,6 +8,25 @@ import { NextRequest } from "next/server";
 import { proxy } from "../proxy";
 import { canMeasure, NOTICE_VERSION, parsePreference } from "../lib/measurement";
 import { GET as liveness } from "../app/api/health/route";
+import { scrubBrowserError } from "../lib/browser-monitoring";
+
+test("browser error export retains useful asset locations without private payloads", () => {
+  const scrubbed = scrubBrowserError({
+    event_id: "a".repeat(32),
+    message: "private answer", user: { email: "private@example.test" },
+    request: { url: "/auth?secret=private", headers: { Authorization: "private" } },
+    breadcrumbs: [{ message: "private" }], extra: { answers: "private" },
+    exception: { values: [{ type: "TypeError", value: "private answer", stacktrace: { frames: [
+      { filename: "https://papershapers.in/_next/static/chunks/app.js?private=yes#private", lineno: 12, colno: 3, vars: { private: true }, context_line: "private" },
+      { filename: "https://papershapers.in/papershapers/papers/private" },
+      { filename: "https://foreign.test/private.js" },
+    ] } }] },
+  }, "https://papershapers.in");
+  assert.doesNotMatch(JSON.stringify(scrubbed), /private|foreign|Authorization|breadcrumbs|answers/);
+  assert.equal(scrubbed.exception.values[0].type, "TypeError");
+  assert.deepEqual(scrubbed.exception.values[0].stacktrace.frames, [{ filename: "https://papershapers.in/_next/static/chunks/app.js", lineno: 12, colno: 3 }]);
+  assert.equal(scrubBrowserError({ exception: { values: [{ type: "private" }] } }, "https://papershapers.in").exception.values[0].type, "Error");
+});
 
 test("measurement permits explicit public paths only and expires old choices", () => {
   assert.equal(canMeasure("/", ""), true);

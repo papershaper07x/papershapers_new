@@ -5,6 +5,7 @@ import "./globals.css";
 import "./portal-ui.css";
 import { MeasurementPreferences } from "./components/MeasurementPreferences";
 import { Suspense } from "react";
+import { DEFAULT_BETTERSTACK_TOKEN, DEFAULT_HOME_ANALYTICS_TOKEN } from "../lib/browser-monitoring";
 
 export async function generateMetadata(): Promise<Metadata> {
   const origin = SITE_ORIGIN;
@@ -38,13 +39,18 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const measurementEnabled = process.env.NODE_ENV === "production" && (process.env.VERCEL !== "1" || process.env.VERCEL_ENV === "production");
+  const measurementEnabled = process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_MONITORING_ENABLED !== "false" && (process.env.VERCEL !== "1" || process.env.VERCEL_ENV === "production");
   return (
     <html lang="en" className={`${inter.variable} ${sourceSerif.variable} ${jetbrainsMono.variable}`}>
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <div id="main-content" tabIndex={-1}>{children}</div>
-        <Suspense fallback={null}><MeasurementPreferences tokens={{ home: measurementEnabled ? process.env.NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN || "" : "", study: measurementEnabled ? process.env.NEXT_PUBLIC_CLOUDFLARE_STUDY_TOKEN || "" : "", nearby: measurementEnabled ? process.env.NEXT_PUBLIC_CLOUDFLARE_NEARBY_TOKEN || "" : "" }} /></Suspense>
+        <Suspense fallback={null}>
+          <MeasurementPreferences
+            tokens={{ home: measurementEnabled ? process.env.NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN || DEFAULT_HOME_ANALYTICS_TOKEN : "", study: measurementEnabled ? process.env.NEXT_PUBLIC_CLOUDFLARE_STUDY_TOKEN || "" : "", nearby: measurementEnabled ? process.env.NEXT_PUBLIC_CLOUDFLARE_NEARBY_TOKEN || "" : "" }}
+            betterStackToken={measurementEnabled && process.env.NEXT_PUBLIC_BETTERSTACK_ENABLED !== "false" ? process.env.NEXT_PUBLIC_BETTERSTACK_TOKEN || DEFAULT_BETTERSTACK_TOKEN : ""}
+          />
+        </Suspense>
       </body>
     </html>
   );

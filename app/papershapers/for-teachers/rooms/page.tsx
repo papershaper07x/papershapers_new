@@ -99,7 +99,7 @@ export default async function TeacherRoomsPage() {
                 Launch by Class &amp; Subject
               </h2>
               <p className="text-[#f8f5ed]/85 text-sm mb-5 leading-relaxed">
-                Choose a class and supported subject from the installed curriculum catalogue:
+                Choose your class and subject:
               </p>
 
               <CatalogRoomForm />

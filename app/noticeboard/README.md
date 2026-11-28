@@ -6,6 +6,8 @@ Shared header and footer links navigate on demand instead of automatically prefe
 
 ## Product boundary
 
+28 October: operator-confirmed Better Stack diagnostics are wired into renewed optional public-page consent. Only the board/guides landing paths without queries may start monitoring; notice IDs, posting, reports, dashboard and search queries remain excluded. The supplied Cloudflare Home token is not reused as a portal token. Review publication and reservation contracts are unchanged. See [setup](../../docs/FREE_SERVICES_SETUP.md).
+
 24 October 2026: text review accepts optional OpenRouter/Workers AI identifiers without weakening verdict checks; images retain the Gemini-only path and failed reviews remain pending. Review routers share parent Groq pacing/cooldown. Optional Cloudflare measurement covers the board landing/guides index after opt-in, excluding query-bearing searches, notice IDs, posting, reports and dashboards. No replay or browser identity capture is installed. See [setup](../../docs/FREE_SERVICES_SETUP.md).
 Local offers, events, classes, ordinary services, community activities and ideas. Public browsing does not require login. Posting requires an account, adult/policy acknowledgement, and safety review. Shared identity supports Google verified-email publication; password-only posters stay pending for operator review.
 

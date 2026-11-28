@@ -3,11 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { canMeasure, NOTICE_VERSION, parsePreference, PREFERENCE_KEY, preferenceChanged, readBrowserValue, STORAGE_BLOCKED, subscribePreferences } from "../../lib/measurement";
+import { installPublicMonitoring } from "../../lib/browser-monitoring";
 
 const readSavedPreference = () => readBrowserValue(PREFERENCE_KEY);
 const serverPreference = () => null;
 
-export function MeasurementPreferences({ tokens }: { tokens: { home: string; study: string; nearby: string } }) {
+export function MeasurementPreferences({ tokens, betterStackToken }: { tokens: { home: string; study: string; nearby: string }; betterStackToken: string }) {
   const pathname = usePathname();
   const token = pathname.startsWith("/papershapers") ? tokens.study : pathname.startsWith("/noticeboard") ? tokens.nearby : tokens.home;
   const search = useSearchParams().toString();
@@ -29,21 +30,16 @@ export function MeasurementPreferences({ tokens }: { tokens: { home: string; stu
   }, []);
 
   useLayoutEffect(() => {
-    // The beacon has no teardown API. End its document on route transitions;
-    // spa:false prevents history instrumentation before this reload occurs.
+    // End long-lived vendor scripts when leaving the consented public document.
     if (measuredDocument.current && measuredDocument.current !== documentKey) window.location.reload();
   }, [documentKey]);
 
   useEffect(() => {
-    if (!token || preference !== true || measuredDocument.current || !canMeasure(pathname, window.location.search)
+    if ((!token && !betterStackToken) || preference !== true || measuredDocument.current || !canMeasure(pathname, window.location.search)
       || ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl === true) || navigator.doNotTrack === "1") return;
-    const script = document.createElement("script");
-    script.src = "https://static.cloudflareinsights.com/beacon.min.js";
-    script.defer = true;
-    script.dataset.cfBeacon = JSON.stringify({ token, spa: false });
     measuredDocument.current = documentKey;
-    document.head.appendChild(script);
-  }, [pathname, documentKey, preference, token]);
+    installPublicMonitoring(token, betterStackToken);
+  }, [pathname, documentKey, preference, token, betterStackToken]);
 
   function choose(accepted: boolean) {
     try {
@@ -70,9 +66,9 @@ export function MeasurementPreferences({ tokens }: { tokens: { home: string; stu
     {(open || (pathname === "/" && preference === null)) && <section className="measurement-panel" aria-labelledby="measurement-title">
       <p className="kicker">Your choice</p>
       <h2 id="measurement-title">Help us measure public visits.</h2>
-      <p>Optional Cloudflare analytics measures visits and loading performance on selected public pages. It does not record your screen or answers. You can use the site without accepting.</p>
+      <p>Optional Cloudflare analytics measures public visits and loading performance. Better Stack helps diagnose browser errors on the same selected public pages and may use session cookies. Screen recording and interaction capture are switched off. Neither integration identifies your account or collects your answers. You can use the site without accepting.</p>
       <p><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/cookies">Cookies and storage</a></p>
-      {!token && <p>Optional analytics is not configured yet.</p>}
+      {!token && !betterStackToken && <p>Optional measurement is not configured yet.</p>}
       {(storageError || rawPreference === STORAGE_BLOCKED) && <p role="status">This browser could not save your choice. Optional measurement stays off.</p>}
       <div className="measurement-actions"><button type="button" onClick={() => choose(false)}>Continue without analytics</button><button type="button" onClick={() => choose(true)}>Allow optional analytics</button></div>
     </section>}

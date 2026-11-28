@@ -5,8 +5,7 @@ import { readFile, access } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 
 const db = await PGlite.create();
-const port = 55448;
-const socket = new PGLiteSocketServer({ db, host: '127.0.0.1', port, maxConnections: 3 });
+const socket = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0, maxConnections: 3 });
 let python = process.platform === 'win32' ? 'backend/.venv/Scripts/python.exe' : 'backend/.venv/bin/python';
 try { await access(python); } catch { python = 'python'; }
 try {
@@ -20,17 +19,18 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from backend.app.database import Database
 from backend.app.schemas import StudyPaperRequest
-from backend.app.study_quota import reserve_generation, DailyQuotaExceeded
+from backend.app.study_quota import reserve_generation, DailyQuotaExceeded, DAILY_AI_ALLOWANCE
 from backend.app.study import _save_paper
 from backend.app.study_jobs import run_next, job_status
 
-db=Database(Path('unused'), 'postgresql://postgres:postgres@127.0.0.1:${port}/postgres')
+db=Database(Path('unused'), 'postgresql://postgres:postgres@${socket.getServerConn()}/postgres')
 request=StudyPaperRequest(user_id='quota-a',grade='10',subject='Science',chapters=['Electricity'])
 router=SimpleNamespace(settings=SimpleNamespace())
-ids=[reserve_generation(db,request,queued=True) for _ in range(5)]
+ids=[reserve_generation(db,request.model_copy(update={'focus':str(i)}),queued=True) for i in range(DAILY_AI_ALLOWANCE)]
+assert reserve_generation(db,request.model_copy(update={'focus':'0'}),queued=True)==ids[0], 'active brief was duplicated'
 try:
  reserve_generation(db,request,queued=True)
- raise AssertionError('sixth request admitted')
+ raise AssertionError('request above daily allowance admitted')
 except DailyQuotaExceeded: pass
 reserve_generation(db,request.model_copy(update={'user_id':'quota-b'}),queued=True)
 async def complete(db, router, request, *, job_id):
@@ -42,7 +42,7 @@ with patch('backend.app.study_jobs.generate_paper', new=AsyncMock(side_effect=Ru
  assert asyncio.run(run_next(db,router))
 assert job_status(db,ids[1],'quota-a')['status']=='failed'
 reserve_generation(db,request,queued=True)
-print('PASS PostgreSQL wire: worker wildcard query, durable completion, failure recovery, five-slot cap and account isolation')
+print('PASS PostgreSQL wire: wildcard query, durable completion, failure recovery, ten-slot cap, duplicate reuse and account isolation')
 `;
   const child = spawn(python, ['-c', code], { stdio: ['ignore', 'pipe', 'pipe'] });
   child.stdout.on('data', chunk => process.stdout.write(chunk));

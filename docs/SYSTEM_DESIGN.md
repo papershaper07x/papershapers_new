@@ -1,5 +1,23 @@
 # Paper Shapers system design
 
+## Sample pages and assessment
+
+Public Class 10/12 Maths starters are statically generated from repository content. Only the public canonical link goes to the share control. Assessment sends compact question rubrics and answered responses, then validates the entire score against the stored paper and original responses. Board checks can split an oversized judge response within the same per-paper budget. Only a full set of accepted verdicts permits publication of a generated board paper.
+
+The practice writer splits truncated batches into smaller sets of pending slots. It preserves accepted checkpoints and shares the existing per-paper and site budgets across retries. A paper-budget failure has a separate owner-facing recovery message.
+
+## Planner wake-up
+
+The public chapter catalogue retains its one-hour server cache. During signed-in planner use, the catalogue route can send a short `/live` request after the response between 08:00 and 21:00 Asia/Kolkata. It checks the session before the probe and throttles attempts within each web instance. The probe makes no database or model request on the backend. The browser makes up to four catalogue attempts in a 75-second window before offering a manual retry.
+
+## Full-paper continuity
+
+Full and board requests use the existing account transaction lock to admit one active full paper per owner. Identical active briefs reuse the same row. Worker progress and publication compare the claimed status before writing. The owner-only status URL polls only while visible, with bounded timeouts and backoff. The Study desk’s history request can also include a short list of active jobs and failed jobs from the last day. The queue, checkpoints, and saved papers use the existing database schema.
+
+## Personal Gemini pilot
+
+The optional Study settings route authenticates the web session and proxies writes to the private FastAPI service. Only the backend role reads and writes the AES-GCM credential table. The backend runtime secret is separate from PostgreSQL. Jobs retain an opaque credential version, recheck the owner and version before each provider call, and keep recovery checkpoints separate from the managed generation cache. Explicit opt-in is limited to chapter practice. See [pilot eligibility, setup and operations](STUDY_PERSONAL_GEMINI.md).
+
 ## Public discovery — 23 October 2026
 
 `lib/seo.ts` maps public routes to their configured root/Study/Nearby origins and emits per-page canonical/social metadata. The proxy redirects known public GET/HEAD aliases with query preservation; authentication, APIs, mutations, private workflows and preview hosts retain their origin. Shared navigation uses explicit portal URLs. Organization/WebSite identity on the umbrella connects to the Study application; app manifests select identity by configured host.
@@ -9,6 +27,20 @@ Per-site XML sitemaps partition the consolidated public URL list; each host adve
 The backend derives display/selection labels from explicit numbered textbook headings and uses natural chapter ordering. Original source records remain unchanged and legacy labels map to the same context. Uncertain figure/activity titles are marked for review. The scraper reuses the parser for new ingestion. See [SEO verification and external acceptance](SEO_IMPLEMENTATION.md); this introduces no database migration or paid dependency.
 
 ## Objective
+
+### Full-paper efficiency and progress — 28 October 2026
+
+`backend/app/generation.py` provides output-aware grouping, bounded chapter context, per-question acceptance and persisted progress. Practice and board mocks recover accepted questions from versioned identity-free checkpoints; boards also recover verified IDs. Board solve/check remains mandatory but its grouping follows actual JSON size. Workload router clones share a per-paper outbound counter in addition to persistent site reservations and the existing two-attempt invocation limit. No model response can assign slot metadata or publish partial work. Complete paper JSON carries measured preparation metadata.
+
+Account transaction locks now deduplicate identical queued/running briefs before quota admission. Different briefs/accounts remain independent; successful/failed historical requests do not suppress new work. The daily allowance is ten, site defaults are 100/day and 1,000/month, and paper ceilings are ten for practice/twelve for boards. Failed work releases account capacity while failed outbound calls remain in site accounting. Job JSON stores progress counts/stages, returned only under existing owner-scoped status checks. This is an additive v1 contract without a migration. Frontend shows real progress, printable paper structure, section navigation and chapter coverage. See [architecture and rollout](FULL_PAPER_GENERATION.md); deployment remains backend then web.
+
+### Browser monitoring activation — 28 October 2026
+
+The operator confirmed Better Stack's replay, fingerprint, interaction-capture, console and heap settings were disabled. Its supplied public application token now loads the queued bootstrap into `document.head` after explicit optional measurement acceptance on the existing exact public path allowlist. `autoPageview` is false; no identity calls are made. Sentry configuration discards breadcrumbs and rebuilds error events using a generic message, an allowlisted error type and same-origin `/_next/static/` frame locations with queries/fragments removed. Extra payloads, request details, user data and source context are not forwarded by this error hook. Remote settings remain an operator responsibility; this is not code-enforced control over the vendor's complete tag.
+
+The supplied core Home Cloudflare token is a public default; per-portal beacon tokens are not inferred from it. The optional choice version is renewed to 2026-10-28, so old Cloudflare consent does not silently start Better Stack. `NEXT_PUBLIC_MONITORING_ENABLED=false` disables both browser integrations after redeploy; `NEXT_PUBLIC_BETTERSTACK_ENABLED=false` disables Better Stack alone. Better Stack may use `_bs` session/anonymous cookies spanning sibling domains, even though application account identity and Study data are never passed to it. Withdrawal, query exclusion, GPC/DNT, preview suppression and document teardown retain their existing boundaries.
+
+Workers AI accepts `WORKER_AI_CLOUDFARE` as a token alias, with canonical `CLOUDFLARE_API_TOKEN` taking precedence. Read-only OpenRouter key and Workers AI account-model requests returned HTTP 200. These prove authentication, not inference quality, quota capacity or provider eligibility. Production `/api/health` still returned 404 during the check; the three public per-site sitemaps returned XML. No production deployment/account update was performed.
 
 ### Optional services — 24 October 2026
 

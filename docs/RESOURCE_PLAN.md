@@ -23,6 +23,8 @@ These are bounds and reduced work, not a guarantee that any free plan can handle
 
 Neon documentation describes its pooling and scale-to-zero behaviour: https://neon.com/docs/manage/endpoints/ . Render free web services sleep after 15 minutes without inbound traffic and can restart; they are unsuitable for a promise of an always-on free worker: https://render.com/docs/free . Ordinary application cold starts must be handled with retry/queue status; do not rely on artificial keepalive requests to defeat host limits.
 
+The optional 08:00–21:00 India-time preparation request is tied to a signed-in planner visit. It runs after the catalogue response, is capped at 12 seconds, and is attempted at most once every five minutes per web instance. `/live` makes no database or AI call. There is no cron schedule or background browser timer. The service can still sleep between visits. Overnight, ordinary catalogue, generation and status requests still work and can wake a sleeping service.
+
 Cloudflare Workers have strict CPU/resource ceilings on free plans; do not move native Sharp processing or the Python durable worker there as an unchanged deployment. It is a possible future home for small edge routing/static work, not an automatic replacement for this stack: https://developers.cloudflare.com/workers/platform/limits/ . Vercel commercial rules remain applicable: https://vercel.com/docs/plans/hobby . Sharp thread/cache controls follow its official API: https://sharp.pixelplumbing.com/api-utility/ .
 
 ## Optional next steps, when evidence warrants them

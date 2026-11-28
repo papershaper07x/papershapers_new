@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 
 const context = new AsyncLocalStorage<{ requestId: string }>();
-export type Operation = "study.generation" | "study.poll" | "study.assessment" | "study.feedback" | "study.contact" | "study.history" | "study.paper" | "study.result";
+export type Operation = "study.generation" | "study.poll" | "study.assessment" | "study.feedback" | "study.contact" | "study.history" | "study.paper" | "study.result" | "study.gemini-settings";
 
 export function currentRequestId() { return context.getStore()?.requestId; }
 

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { generationResponse } from "../app/papershapers/generation-response";
+import { isStudyPreparationTime } from "../app/papershapers/study-preparation";
+
+test("optional planner preparation runs only during the India daytime window", () => {
+  for (const [utc, expected] of [["02:29", false], ["02:30", true], ["15:29", true], ["15:30", false]] as const) {
+    assert.equal(isStudyPreparationTime(new Date(`2026-11-28T${utc}:00Z`)), expected);
+  }
+});
 
 test("HTML gateway errors produce a useful message instead of JSON parser output", async () => {
   await assert.rejects(generationResponse(new Response("<HTML>Gateway timeout</HTML>", { status: 504 })), /took too long/);

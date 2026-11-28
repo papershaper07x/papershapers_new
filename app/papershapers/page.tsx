@@ -6,6 +6,8 @@ import { StudySupport } from "./study-support";
 import { StudyPlans } from "./study-plans";
 import { getCurrentUser } from "../../lib/auth";
 import { StartHere } from "../components/StartHere";
+import { BoardPrep } from "./board-prep";
+import { OfficialStudyLinks } from "./official-study-links";
 
 export const metadata: Metadata = pageMetadata('/papershapers', 'CBSE practice papers for Classes 1–12 and teacher Live Rooms', 'Create chapter-based CBSE practice papers, attempt them online, and review formative feedback. Teachers can host Live Rooms for their class.');
 
@@ -20,7 +22,7 @@ export default async function StudyLab() {
     publisher: { "@id": organizationId },
     applicationCategory: "EducationalApplication",
     operatingSystem: "Web",
-    description: "An AI-powered CBSE study workspace for creating syllabus-targeted mock papers, live exam rooms, and instant AI rubric evaluation.",
+    description: "An independent practice site for CBSE students with chapter practice, Maths board mocks, and online attempts.",
     audience: { "@type": "EducationalAudience", educationalRole: "student" },
   };
 
@@ -44,6 +46,7 @@ export default async function StudyLab() {
             >
               {user ? "Open your study desk" : "Start practising"} →
             </a>
+            <a className="text-link" href="#board-prep">Class 10 or 12 board prep ↓</a>
             <a className="text-link" href="#builder">Choose your chapters ↓</a>
             <a className="text-link" href="#plans">Free & Study Plus →</a>
           </div>
@@ -70,6 +73,7 @@ export default async function StudyLab() {
         </div>
       </section>
 
+      <BoardPrep />
       <StudyBuilder authenticated={Boolean(user)} userName={user?.name} />
       <StartHere variant="study" />
       <StudyPlans />
@@ -106,40 +110,14 @@ export default async function StudyLab() {
         </ol>
       </section>
 
-      <section className="toolkit page-shell" id="toolkit">
-        <div className="section-heading">
-          <p className="kicker">Planned tools</p>
-          <h2>More study tools are planned.</h2>
-        </div>
-        <div className="tool-grid">
-          <article>
-            <span>PDF → ACTIVE QUIZ</span>
-            <h3>Smart Note Mixer</h3>
-            <p>Turn textbook excerpts and handwritten notes into high-yield active-recall questions instead of mindless highlighting.</p>
-            <button type="button">Coming next <b>↗</b></button>
-          </article>
-          <article>
-            <span>TOPIC → BLUEPRINT</span>
-            <h3>Concept Mapper</h3>
-            <p>Break complex topics into high-frequency exam questions, critical formulas, and step-by-step concept outlines.</p>
-            <button type="button">Coming next <b>↗</b></button>
-          </article>
-          <article>
-            <span>BOARD → SPEEDRUN</span>
-            <h3>Revision Velocity</h3>
-            <p>Build an actionable study plan balancing high-weightage chapters with the topics you dread, paced to exam day.</p>
-            <button type="button">Coming next <b>↗</b></button>
-          </article>
-        </div>
-      </section>
-
       <section className="curriculum-highlight page-shell">
         <div className="curriculum-highlight__inner">
-          <span className="curriculum-highlight__badge">Source-aware practice planning</span>
-          <h2>Start from a syllabus slice, not a blank chat.</h2>
+          <span className="curriculum-highlight__badge">Textbooks and exam syllabus</span>
+          <h2>Choose the chapters you’re studying.</h2>
           <p>
-            The test planner helps Class 1–12 learners choose a supported subject and chapter set before a paper is requested. It uses the installed curriculum catalogue as context, then checks the returned paper structure and marks before showing it. <strong>Every paper remains practice material, not an official CBSE exam or certified marking result.</strong>
+            Start with a subject and the chapters your school has covered. Use NCERT textbooks to revise the material and the official CBSE syllabus to check what is examined. Paper Shapers creates independent practice questions.
           </p>
+          <p><OfficialStudyLinks /></p>
           <div className="curriculum-highlight__grid">
             <div className="curriculum-highlight__card">
               <strong>Class 1–12</strong>

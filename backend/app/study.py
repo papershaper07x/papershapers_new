@@ -4,15 +4,17 @@ import json
 import hashlib
 import math
 import uuid
+from collections import deque
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .diagrams import DIAGRAM_GUIDANCE, validate_diagram
 from .database import Database
 from .curriculum import context_for_selection, paper_guidance_for_selection, validate_selection
-from .llm_router import GenerationUnavailableError, LLMRouter
+from .llm_router import GenerationUnavailableError, LLMRouter, ProviderOutputLimit
 from .schemas import StudyAttemptRequest, StudyPaperFeedbackRequest, StudyPaperRequest
 from .study_quota import reserve_generation, reserve_assessment
+from .generation import batches, batch_context, collect, job_claim, progress, sample
 
 
 def _blueprint(paper_size: str) -> dict[str, Any]:
@@ -54,6 +56,8 @@ def _fallback_paper(request: StudyPaperRequest, blueprint: dict[str, Any]) -> di
 
 async def generate_paper(database: Database, router: LLMRouter, request: StudyPaperRequest, *, job_id: str | None = None) -> dict[str, Any]:
     if job_id is None:
+        if request.mode == "board-mock":
+            request = request.model_copy(update={"paper_size": "full"})
         # Legacy synchronous callers use the same account allowance as jobs.
         reservation = reserve_generation(database, request, queued=False)
         try:
@@ -62,12 +66,17 @@ async def generate_paper(database: Database, router: LLMRouter, request: StudyPa
             with database.connect() as db:
                 db.execute("UPDATE generated_papers SET status = 'job-failed' WHERE id = ? AND user_id = ? AND status = 'direct-running'", (reservation, request.user_id))
             raise
+    router = router.for_paper(12, output_tokens=8192) if request.mode == "board-mock" else router.for_paper(10)
     if request.mode == "board-mock":
         from .board_mock import generate_board_mock
         from .board_profiles import CHAPTERS
-        paper = await generate_board_mock(router, request)
+        paper = await generate_board_mock(router, request, database=database, job_id=job_id)
         request = request.model_copy(update={"paper_size": "full", "chapters": CHAPTERS[request.grade]})
-        return _save_paper(database, request, paper, ",".join(paper["generation_providers"]), generation_source="fresh", job_id=job_id)
+        checkpoint_key = paper.pop("_checkpoint_key", None)
+        saved = _save_paper(database, request, paper, ",".join(paper["generation_providers"]), generation_source="batch-recovery" if paper.get("reused_questions") else "fresh", job_id=job_id)
+        if checkpoint_key:
+            _store_cached_paper(database, checkpoint_key, {"complete": True}, saved["provider"], router.settings.study_generation_cache_hours)
+        return saved
     selected = validate_selection(router.settings.study_curriculum_csv_path, request.board, request.grade, request.subject, request.chapters)
     if not selected["chapters"]:
         raise ValueError("Choose at least one chapter to generate a practice paper")
@@ -79,15 +88,19 @@ async def generate_paper(database: Database, router: LLMRouter, request: StudyPa
     cache_version = _source_cache_version(router.settings.study_generation_cache_version, context, guidance)
     cache_key = _generation_cache_key(request, cache_version)
     try:
-        paper, providers = await _generate_practice_batches(router, request, blueprint, fallback, context, guidance, database=database)
+        paper, providers = await _generate_practice_batches(router, request, blueprint, fallback, context, guidance, database=database, job_id=job_id)
     except GenerationUnavailableError:
+        if router.personal_gemini_key:
+            raise
         cached = _load_cached_paper(database, cache_key)
         if cached is None:
             raise
+        cached["generation_metrics"] = {"provider_calls": router.run_budget.used, "batches": 0, "repair_requests": 0}
         return _save_paper(database, request, cached, "cache", generation_source="cached-recovery", job_id=job_id)
     _store_cached_paper(database, cache_key, paper, providers, router.settings.study_generation_cache_hours)
+    saved = _save_paper(database, request, paper, providers, generation_source="batch-recovery" if paper.get("reused_questions") else "fresh", job_id=job_id)
     _store_cached_paper(database, _practice_checkpoint_key(request, cache_version), {"complete": True}, providers, router.settings.study_generation_cache_hours)
-    return _save_paper(database, request, paper, providers, generation_source="batch-recovery" if paper.get("reused_questions") else "fresh", job_id=job_id)
+    return saved
 
 
 def _source_cache_version(version, context, guidance):
@@ -105,107 +118,99 @@ def _practice_checkpoint_key(request, cache_version):
 
 
 def _practice_batches(slots):
-    batches = [slots[start:start + 6] for start in range(0, len(slots), 6)]
-    if len(batches) > 1 and len(batches[-1]) == 1:
-        batches[-2].extend(batches.pop())
-    return batches
+    return batches(slots)
 
 
-async def _generate_practice_batches(router, request, blueprint, fallback, context, guidance, *, database=None):
-    """The server owns numbering and marks; models supply bounded question content."""
-    slots = []
+async def _generate_practice_batches(router, request, blueprint, fallback, context, guidance, *, database=None, job_id=None):
     kinds = {"A": "mcq", "B": "very-short-answer", "C": "short-answer", "D": "long-answer", "E": "case-study"}
+    slots = []
     for section in blueprint["sections"]:
         for _ in range(section["count"]):
             number = len(slots) + 1
-            slots.append({"id": f"Q{number}", "section": section["id"], "marks": section["marks"],
-                          "type": kinds[section["id"]], "chapter": request.chapters[(number - 1) % len(request.chapters)]})
-    questions, providers = [], set()
-    reused = 0
-    checkpoint_key = _practice_checkpoint_key(request, _source_cache_version(router.settings.study_generation_cache_version, context, guidance))
-    checkpoint = _load_cached_paper(database, checkpoint_key) if database else None
-    cached_questions = checkpoint.get("questions", []) if checkpoint and not checkpoint.get("complete") else []
-    if not isinstance(cached_questions, list):
-        cached_questions = []
-    for batch in _practice_batches(slots):
-        def validate_batch(candidate):
-            if candidate is demo:
-                return candidate
-            rows = candidate.get("questions")
-            if not isinstance(rows, list) or len(rows) != len(batch):
-                raise ValueError("Return every assigned question, once")
-            by_id = {row.get("id"): row for row in rows if isinstance(row, dict)}
-            if set(by_id) != {slot["id"] for slot in batch}:
-                raise ValueError("Question IDs must match the assigned slots")
-            normalized = []
-            previous = {" ".join(q["text"].casefold().split()) for q in questions}
-            for slot in batch:
-                question = {**by_id[slot["id"]], **slot}
-                text = question.get("text")
-                if not isinstance(text, str) or not text.strip():
-                    raise ValueError("Question text is missing")
-                key = " ".join(text.casefold().split())
-                if key in previous:
-                    raise ValueError("Repeated question")
-                previous.add(key)
-                _validate_practice_content(question)
-                if slot["type"] == "mcq" and (not isinstance(question.get("options"), list) or len(question["options"]) != 4 or any(not isinstance(o, str) or not o.strip() for o in question["options"]) or len(set(question["options"])) != 4):
-                    raise ValueError("MCQs need four distinct options")
-                if slot["type"] == "case-study" and not question.get("parts"):
-                    raise ValueError("Case studies need marked subparts")
-                if slot["type"] == "case-study" and [part["marks"] for part in question["parts"]] != [1, 1, 2]:
-                    raise ValueError("Case-study subparts must carry 1, 1 and 2 marks")
-                normalized.append(question)
-            candidate = {"questions": normalized, "total_marks": sum(s["marks"] for s in batch), "time_minutes": 1}
-            _validate_generated_paper(candidate, {"total_marks": candidate["total_marks"], "time_minutes": 1}, request)
-            return candidate
-        demo = None
-        start = len(questions)
-        if len(cached_questions) >= start + len(batch):
+            slots.append({"id": f"Q{number}", "section": section["id"], "marks": section["marks"], "type": kinds[section["id"]], "chapter": request.chapters[(number - 1) % len(request.chapters)]})
+    def validate(question, slot, seen):
+        text = question.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("Question text is missing")
+        key = " ".join(text.casefold().split())
+        if key in seen:
+            raise ValueError("Repeated question")
+        seen.add(key)
+        _validate_practice_content(question)
+        if slot["type"] == "mcq" and (not isinstance(question.get("options"), list) or len(question["options"]) != 4 or len({o.strip().casefold() for o in question["options"]}) != 4):
+            raise ValueError("MCQs need four distinct options")
+        if slot["type"] == "case-study" and [part["marks"] for part in question.get("parts", [])] != [1, 1, 2]:
+            raise ValueError("Case-study subparts must carry 1, 1 and 2 marks")
+    accepted, providers = {}, set()
+    key = _practice_checkpoint_key(request, _source_cache_version(router.settings.study_generation_cache_version, context, guidance))
+    checkpoint = _load_cached_paper(database, key) if database else None
+    if checkpoint and not checkpoint.get("complete"):
+        restored = collect({"questions": checkpoint.get("questions", [])}, slots, {}, validate)
+        accepted.update((q["id"], q) for q in restored["questions"])
+        providers.update(checkpoint.get("providers", []))
+    reused, invocations, repairs = len(accepted), 0, 0
+    planned = _practice_batches(slots)
+    groups = deque((group, {}) for group in planned)
+    def calls():
+        return router.run_budget.used if getattr(router, "run_budget", None) else invocations
+    while groups:
+        group, errors = groups.popleft()
+        pending = [slot for slot in group if slot["id"] not in accepted]
+        while pending:
+            progress(database, job_id, "repairing" if errors else "writing", len(accepted), len(slots), calls())
+            shapes = []
+            for slot in pending:
+                shape = {"id": slot["id"], "text": "Complete original question", "answer_outline": "Concise worked answer"}
+                if slot["type"] == "mcq":
+                    shape["options"] = ["First option", "Second option", "Third option", "Fourth option"]
+                if slot["type"] == "case-study":
+                    shape["parts"] = [{"text": "Distinct subquestion", "marks": mark, "answer_outline": "Worked subpart answer"} for mark in (1, 1, 2)]
+                shapes.append(shape)
+            prompt = json.dumps({
+                "task": "Write original questions for exactly these slots. Return compact JSON only. Solve/check each answer before returning. The server owns IDs, section, chapter, marks and types; do not repeat that metadata except IDs. MCQs need four distinct options. Case studies MUST contain a concrete stimulus and three parts carrying 1/1/2 marks. Include concise worked answer_outline for each question and part; the parent case answer should summarise rather than repeat its parts. For Computer Science include indented fenced Python code, tracing, debugging and programming where these selected chapters support them. Do not introduce unrelated chapters. Do not reveal answers in question text. Use JSON-escaped LaTeX. When a question needs a figure, supply a supported diagram; otherwise make the question self-contained. Never repeat or lightly reword previous_question_texts. This is adapted chapter practice, not an official examination.",
+                "subject": request.subject, "grade": request.grade, "board": request.board, "focus": request.focus,
+                "slots": pending, "local_study_context": batch_context(context, pending),
+                "local_paper_setting_guidance": sample(guidance, 1800), "diagram_guidance": DIAGRAM_GUIDANCE,
+                "previous_question_texts": [q["text"][:300] for q in accepted.values()],
+                "required_shape": {"questions": shapes}, "repair_errors": errors,
+                "optional_fields": {"diagram": "supported JSON", "alternative": {"text": "Equivalent OR", "marks": "same as slot", "answer_outline": "Worked answer"}},
+            }, ensure_ascii=False, separators=(",", ":"))
+            transform = lambda value: collect(value, pending, accepted, validate)
+            invocations += 1
             try:
-                cached = validate_batch({"questions": cached_questions[start:start + len(batch)]})
-            except (ValueError, TypeError, KeyError):
-                cached_questions = []
-            else:
-                questions.extend(cached["questions"])
-                providers.update(p for p in checkpoint.get("providers", []) if p in {"gemini", "groq", "nvidia", "openrouter", "cloudflare"})
-                reused += len(batch)
-                continue
-        required_questions = []
-        for slot in batch:
-            shape = {**slot, "text": "Write the complete question or case stimulus", "answer_outline": "Worked answer covering every subpart"}
-            if slot["type"] == "mcq":
-                shape["options"] = ["First option", "Second option", "Third option", "Fourth option"]
-            if slot["type"] == "case-study":
-                shape["parts"] = [{"text": "Write a distinct subquestion", "marks": marks, "answer_outline": "Worked subpart answer"} for marks in (1, 1, 2)]
-            required_questions.append(shape)
-        prompt = json.dumps({
-            "task": "Write only the assigned slots, using the supplied curriculum context. Preserve IDs. previous_question_texts is an EXCLUSION LIST, not examples to reuse: never repeat or lightly reword any listed question. Also make every question in this batch distinct. The server supplies section, chapter, marks and type. Use varied board-exam phrasing: application and reasoning, not repeated definitions. For Computer Science use indented fenced Python code, output tracing, debugging and programming where the selected chapter supports them; do not introduce SQL or networks from unselected chapters. Case studies need a concrete stimulus and parts whose marks sum to the slot marks. Long answers may include an equivalent internal OR choice. Include worked answer_outline for every question, part and OR. Never expose answers in question text. Use JSON-escaped LaTeX in $...$ for mathematics. Include a supported diagram whenever the question depends on a figure; never refer to an absent figure. Use flow diagrams for computer relationships where relevant. If a figure cannot be represented, write a self-contained text question instead.",
-            "subject": request.subject, "grade": request.grade, "board": request.board, "focus": request.focus,
-            "slots": batch, "local_study_context": context, "local_paper_setting_guidance": guidance,
-            "format_boundary": "This is selected-chapter practice adapted to 40/80 marks, not an official full-syllabus paper. Local guidance informs phrasing, not the assigned slot counts.",
-            "diagram_guidance": DIAGRAM_GUIDANCE, "previous_question_texts": [q["text"] for q in questions],
-            "required_shape": {"questions": required_questions},
-            "optional_fields": {"diagram": "supported JSON object", "alternative": {"text": "equivalent OR question", "marks": 5, "answer_outline": "worked answer"}},
-            "field_rules": "Follow every required question shape exactly, replacing only instructional text with original content. Case-study parts are MANDATORY arrays with marks 1, 1 and 2; do not put subquestions only inside the parent text. Omit unused optional fields. Options are for MCQs only. Every part mark is numeric; all part marks sum to its slot marks. An OR alternative carries the slot marks. Chemistry formulas may use the mhchem ce command inside LaTeX math."
-        }, ensure_ascii=False)
-        batch_ids = {s["id"] for s in batch}
-        demo = {"questions": [q for q in fallback["questions"] if q["id"] in batch_ids]}
-        result = await router.generate_json(system="You are a subject examiner. Return JSON only, grounded in the local context. Solve and check each answer before returning. Do not invent official approval or placeholder questions.", prompt=prompt, fallback=demo, transform=validate_batch)
-        # Offline examples remain explicitly labelled and never pass as live content.
-        if result.provider == "mock":
-            return fallback, "mock"
-        questions.extend(result.value["questions"])
-        providers.add(result.provider)
-        if database:
-            _store_cached_paper(database, checkpoint_key, {"questions": questions, "providers": sorted(providers)}, result.provider, router.settings.study_generation_cache_hours)
-    paper = {**fallback, "questions": questions, "is_demo": False, "reused_questions": reused, "instructions": [
-        f"This paper contains {len(slots)} questions in Sections A to E. All questions are compulsory; attempt only one option wherever OR is given.",
-        *[f"Section {s['id']}: {s['count']} questions carrying {s['marks']} mark(s) each." for s in blueprint["sections"]],
-        "Marks for each question are shown in the right margin. Subpart marks add up to the question total.",
-        "Show your working. Read code and supplied figures carefully; schematic diagrams are not to scale.",
-        "Selected-chapter practice adapted to the stated marks and duration. Independently generated; educator review is required. This is not an official board paper."]}
+                result = await router.generate_json(system="You are a subject examiner. Return complete concise JSON. Use the supplied curriculum; validate your solutions. No placeholders or official-approval claims.", prompt=prompt, fallback=fallback, transform=transform, list_key="questions")
+            except ProviderOutputLimit:
+                if len(pending) == 1:
+                    raise
+                middle = len(pending) // 2
+                groups.appendleft((pending[middle:], errors))
+                groups.appendleft((pending[:middle], errors))
+                break
+            if result.provider == "mock":
+                return fallback, "mock"
+            # Revalidate even when a test/alternate transport bypasses transform.
+            checked = collect(result.value, pending, accepted, validate)
+            checked["errors"].update(result.value.get("errors", {}))
+            accepted.update((q["id"], q) for q in checked["questions"])
+            providers.add(result.provider)
+            if database:
+                _store_cached_paper(database, key, {"questions": list(accepted.values()), "providers": sorted(providers)}, result.provider, router.settings.study_generation_cache_hours)
+            pending = [slot for slot in pending if slot["id"] not in accepted]
+            progress(database, job_id, "writing", len(accepted), len(slots), calls())
+            if pending:
+                if repairs >= 2:
+                    raise GenerationUnavailableError("Some questions could not pass validation. Accepted questions are saved for recovery.")
+                errors = checked["errors"]
+                repairs += 1
+    paper = {**fallback, "questions": [accepted[slot["id"]] for slot in slots], "is_demo": False, "reused_questions": reused,
+        "generation_metrics": {"provider_calls": calls(), "batches": len(planned), "repair_requests": repairs},
+        "instructions": [f"This paper contains {len(slots)} questions in Sections A to E. All questions are compulsory; attempt one option wherever OR is given.",
+        *[f"Section {section['id']}: {section['count']} questions carrying {section['marks']} mark(s) each." for section in blueprint["sections"]],
+        "Marks are shown in the right margin. Subpart marks add up to the question total.",
+        "Show your working. Schematic diagrams are not to scale.",
+        "Selected-chapter practice adapted to the stated marks and duration. Educator review is required. This is not an official board paper."]}
     _validate_generated_paper(paper, blueprint, request)
+    progress(database, job_id, "assembling", len(slots), len(slots), calls())
     return paper, ",".join(sorted(providers))
 
 
@@ -242,7 +247,7 @@ def _generation_cache_key(request: StudyPaperRequest, cache_version: str) -> str
     canonical = {
         "version": cache_version,
         "diagram_schema": 1,
-        "practice_format": "batched-v3",
+        "practice_format": "adaptive-v4",
         "board": request.board,
         "grade": request.grade,
         "subject": request.subject,
@@ -284,7 +289,11 @@ def _save_paper(database: Database, request: StudyPaperRequest, paper: dict[str,
     value = {**paper, "id": paper_id, "provider": provider, "generation_source": generation_source, "created_at": created_at}
     with database.connect() as db:
         if job_id:
-            db.execute("UPDATE generated_papers SET provider = ?, status = 'generated', paper_json = ? WHERE id = ? AND user_id = ?", (provider, json.dumps(value), job_id, request.user_id))
+            updated = db.execute("""UPDATE generated_papers SET provider = ?, status = 'generated', paper_json = ?, paper_size = ?, chapters_json = ?
+                WHERE id = ? AND user_id = ? AND status = ?""",
+                (provider, json.dumps(value), request.paper_size, json.dumps(request.chapters), job_id, request.user_id, job_claim.get() or "direct-running")).rowcount
+            if not updated:
+                raise GenerationUnavailableError("This generation reservation has expired.")
             return value
         db.execute("INSERT INTO generated_papers (id, user_id, paper_size, board, grade, subject, chapters_json, provider, status, paper_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (paper_id, request.user_id, request.paper_size, request.board, request.grade, request.subject, json.dumps(request.chapters), provider, "generated", json.dumps(value), created_at))
     return value
@@ -411,11 +420,13 @@ def _validated_attempt_score(candidate: dict[str, Any], fallback: dict[str, Any]
         question_id = str(fallback_row["question_id"])
         row = rows_by_id[question_id]
         try:
+            if isinstance(row.get("earned_marks"), bool):
+                raise ValueError("Boolean score")
             earned = float(row.get("earned_marks"))
         except (TypeError, ValueError):
             return {**fallback, "verification": {"status": "fallback", "provider": provider, "detail": "A score was not numeric; the local practice rubric was used."}}
         allowed = expected[question_id]
-        if not math.isfinite(earned) or earned < 0 or earned > allowed:
+        if not math.isfinite(earned) or earned < 0 or earned > allowed or (earned and not fallback_row["student_answer"].strip()):
             return {**fallback, "verification": {"status": "fallback", "provider": provider, "detail": "A score exceeded the question mark cap; the local practice rubric was used."}}
         total += earned
         normalized_rows.append({
@@ -435,9 +446,22 @@ def _validated_attempt_score(candidate: dict[str, Any], fallback: dict[str, Any]
         "percentage": round((total / total_marks * 100) if total_marks else 0, 1),
         "breakdown": normalized_rows,
         "summary": str(candidate.get("summary") or "Model-generated formative feedback. Review uncertain results with your teacher.")[:1200],
-        "is_demo": True,
+        "is_demo": False,
         "verification": {"status": "validated", "provider": provider, "detail": "Question IDs, numeric marks, and every mark cap were checked against this paper before showing feedback."},
     }
+
+
+def _assessment_question(question: dict) -> dict:
+    result = {key: question[key] for key in ("id", "text", "options", "diagram", "marks", "correct_option", "assertion", "reason") if question.get(key) is not None}
+    if question.get("parts"):
+        result["parts"] = [_assessment_question(part) for part in question["parts"]]
+    elif question.get("marking_scheme"):
+        result["marking_scheme"] = question["marking_scheme"]
+    elif question.get("answer_outline"):
+        result["answer_outline"] = question["answer_outline"]
+    if question.get("alternative"):
+        result["alternative"] = _assessment_question(question["alternative"])
+    return result
 
 
 async def submit_attempt(database: Database, router: LLMRouter, paper_id: str, request: StudyAttemptRequest) -> dict[str, Any] | None:
@@ -457,7 +481,12 @@ async def submit_attempt(database: Database, router: LLMRouter, paper_id: str, r
         paper = {**paper, "questions": [question for question, _ in converted]}
         request = request.model_copy(update={"answers": [StudyAnswer(question_id=question["id"], answer=answer) for question, answer in converted]})
     fallback = _fallback_attempt_score(paper, request)
-    prompt = json.dumps({"task": "Provide formative practice feedback for this paper attempt. Do not claim an official score. Return JSON only.", "paper": {"title": paper.get("title"), "questions": [{"id": q.get("id"), "text": q.get("text"), "options": q.get("options"), "diagram": q.get("diagram"), "marks": q.get("marks"), "answer_outline": q.get("answer_outline"), "marking_scheme": q.get("marking_scheme"), "parts": q.get("parts"), "alternative": q.get("alternative"), "correct_option": q.get("correct_option")} for q in paper.get("questions", [])]}, "answers": [answer.model_dump() for answer in request.answers], "required_shape": {"earned_marks": "number", "total_marks": "number", "percentage": "number", "breakdown": [{"question_id": "string", "earned_marks": "number", "available_marks": "number", "feedback": "string", "answer_outline": "string"}], "summary": "string", "is_demo": True}}, ensure_ascii=False)
+    prompt = json.dumps({
+        "task": "Give formative feedback. Return one row for every question ID. Award zero for blank or absent answers. Use at most two short feedback sentences per question. Do not repeat questions, answers, rubrics or totals.",
+        "paper": {"title": paper.get("title"), "questions": [_assessment_question(q) for q in paper.get("questions", [])]},
+        "answers": [answer.model_dump() for answer in request.answers if answer.answer.strip()],
+        "required_shape": {"breakdown": [{"question_id": "string", "earned_marks": "number", "feedback": "string"}], "summary": "string"},
+    }, ensure_ascii=False, separators=(",", ":"))
     def validate_review(candidate: dict[str, Any]) -> dict[str, Any]:
         checked = _validated_attempt_score(candidate, fallback, paper, "model")
         if checked["verification"]["status"] != "validated":

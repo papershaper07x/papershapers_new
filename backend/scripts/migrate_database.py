@@ -36,6 +36,7 @@ def main() -> None:
                 owner.execute(sql.SQL("GRANT SELECT, INSERT, UPDATE ON TABLE public.llm_call_budget TO {}").format(sql.Identifier(runtime_role)))
                 owner.execute(sql.SQL("GRANT SELECT ON TABLE public.billing_orders TO {}").format(sql.Identifier(runtime_role)))
                 owner.execute(sql.SQL("GRANT SELECT ON TABLE public.schema_migrations TO {}").format(sql.Identifier(runtime_role)))
+                owner.execute(sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.study_gemini_credentials TO {}").format(sql.Identifier(runtime_role)))
         print("PostgreSQL migrations committed. Restart the backend.")
     except psycopg.errors.InsufficientPrivilege:
         raise SystemExit("Migration permission denied. Set MIGRATION_DATABASE_URL in backend/.env to the database owner/admin connection; keep DATABASE_URL as the runtime role.") from None

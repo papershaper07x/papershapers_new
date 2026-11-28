@@ -1,5 +1,7 @@
 # Shared PostgreSQL database
 
+Migration `0014_study_gemini_credentials` adds the optional encrypted Study credential table. Grant `SELECT, INSERT, UPDATE, DELETE` only to the backend runtime role. The [pilot runbook](../docs/STUDY_PERSONAL_GEMINI.md) explains storage and restore requirements.
+
 `database/migrations/` is the only production schema history for both the Vercel web application and Render API. Runtime services verify the schema; they do not create production tables.
 
 Apply migrations with an administrator/migration role:
