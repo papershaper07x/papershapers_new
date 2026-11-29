@@ -29,5 +29,15 @@ export async function verifyVercelSchema(sql,env) {
  }
  // Read-only probes also verify that a restricted role can access critical columns.
  await sql`SELECT id FROM users LIMIT 0`;
+ if (env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim()) {
+  for (const table of ['users', 'auth_identities', 'sessions', 'study_requests', 'saved_items']) {
+   const relation = 'public.' + table;
+   const [grant] = await sql`SELECT has_table_privilege(current_user, ${relation}, 'SELECT') AS can_read,
+     has_table_privilege(current_user, ${relation}, 'INSERT') AS can_insert`;
+   if (!grant?.can_read || !grant.can_insert) {
+    throw new Error(`Google sign-in needs SELECT and INSERT on ${relation} for the web runtime role.`);
+   }
+  }
+ }
  if(env.MARKETPLACE_ENABLED==='true')await sql`SELECT state,city,categories,reservations_enabled FROM marketplace_notices LIMIT 0`;
 }

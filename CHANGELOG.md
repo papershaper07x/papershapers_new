@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29
+
+- Return to sign-in with a retry message and support reference if a Google callback hits an account database error. Vercel preflight checks the web role’s Google sign-in grants without writing to Neon.
+
 ## 2026-11-28
 
 - Added two publicly shareable Maths practice starters with worked solutions and official CBSE references. Removed continuous Study background motion, reduced assessment payloads, and reject marks for blank answers. Practice writing and board verification split truncated batches within the existing call ceilings. Failed jobs explain when retrying can reuse saved question batches. The personal-key pilot refreshes old encryption on use while preserving queued credential versions.

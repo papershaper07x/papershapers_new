@@ -6,6 +6,8 @@ Performance: Study navigation streams a lightweight loading message, and shared 
 
 ## Product boundary
 
+If Google sign-in fails after returning to Study, the sign-in page offers a fresh attempt and preserves the selected Study destination. An account database error includes a support reference.
+
 Class 10 and 12 Maths starter pages serve original questions, worked solutions and official reference links without sign-in or generation. Their share control copies only the public starter URL. Generated board papers retain model-check and educator-review disclosures. Practice feedback validates numeric marks against the paper and rejects marks on blank responses.
 
 Practice generation splits truncated batches within the existing per-paper call budget. When a run reaches that budget, its private status page explains how to retry the same choices and reuse any saved questions.

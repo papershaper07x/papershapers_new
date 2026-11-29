@@ -6,6 +6,8 @@ See the [28 November 2026 release handoff](docs/production/README.md) for the ou
 
 The local web and API can use the same reviewed Neon database with separate restricted runtime accounts. Set the web `DATABASE_URL` in ignored `.env.local` and API `DATABASE_URL` in ignored `backend/.env`; keep their `BACKEND_SHARED_SECRET` values identical and the web `BACKEND_ORIGIN` pointed at the local API. Restart both services after changes. Keep the owner `MIGRATION_DATABASE_URL` only in `backend/.env` for explicit operator steps. Existing local database contents are not imported automatically. Restore only the `DATABASE_URL` entries from ignored environment-file backups to reverse a local connection switch, retaining the matched service secrets, without altering database records or hosted-role passwords.
 
+For a Google sign-in failure after returning from Google, see the [callback recovery and database checks](docs/production/02-vercel/README.md#google-callback-troubleshooting).
+
 ## Study generation troubleshooting
 
 For rollout readiness, environment settings and verification evidence, see the [production handoff](docs/production/README.md). Acquisition checks for the Class 10 and 12 practice starters are in the [promotion runbook](docs/production/05-marketing-promotion/README.md).

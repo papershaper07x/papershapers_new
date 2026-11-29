@@ -102,6 +102,13 @@ https://marketplace.papershapers.in/api/auth/google/callback
 
 The current code derives the callback from the incoming HTTPS host; GOOGLE_OAUTH_REDIRECT_URI is not an override. Add an isolated preview callback only if testing that host. Test login/logout across all production siblings because the app shares a `.papershapers.in` session cookie. Remove abandoned/untrusted siblings before relying on that scope.
 
+### Google callback troubleshooting
+
+1. Start a fresh sign-in from the affected hostname. In Vercel Runtime Logs, filter to the production deployment and callback route. Search for `auth.google-callback.failed` and the support reference shown on the sign-in page. Older deployments need the time of the request and Vercel request ID. Keep authorization codes, state, cookies and raw query strings out of support messages.
+2. Check that Vercel's Production `DATABASE_URL` points to the active Neon branch and database via the restricted pooled web role. Check connection errors and Neon endpoint status. Confirm the production deployment SHA through `/api/release` and check failed deployments separately.
+3. For SQLSTATE `42P01`, check the named relation and the existing migration ledger in the actual branch. Migration `0001_initial` defines `auth_identities`; repair a missing table through the existing migration workflow. For `42501`, check schema `USAGE` and separate `SELECT` and `INSERT` grants for the web runtime on `users`, `auth_identities`, `sessions`, `study_requests` and `saved_items`. Apply only the missing grants as the owner. Vercel preflight checks these grants without writing to the database.
+4. After recovery, sign in with a fresh code, confirm the original page opens, and verify a repeat sign-in to the same account. Check the other registered portal callbacks. Redeploy if Vercel variables or web code changed.
+
 ## 5. Check limits and latency
 
 At this audit, standard Node Functions have a 250 MB uncompressed bundle ceiling and 4.5 MB payload ceiling, with a single default iad1 region: [limits](https://vercel.com/docs/functions/limitations). The notice JSON bound is 1.45 MB and encoded media <=250 KB. Keep APK downloads static. `npm run audit:deployment` checks local traces against a conservative 200 MiB review budget and private/backend source inclusion; Windows traces are not Linux deployment measurements.

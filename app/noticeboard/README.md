@@ -11,6 +11,8 @@ Shared header and footer links navigate on demand instead of automatically prefe
 24 October 2026: text review accepts optional OpenRouter/Workers AI identifiers without weakening verdict checks; images retain the Gemini-only path and failed reviews remain pending. Review routers share parent Groq pacing/cooldown. Optional Cloudflare measurement covers the board landing/guides index after opt-in, excluding query-bearing searches, notice IDs, posting, reports and dashboards. No replay or browser identity capture is installed. See [setup](../../docs/FREE_SERVICES_SETUP.md).
 Local offers, events, classes, ordinary services, community activities and ideas. Public browsing does not require login. Posting requires an account, adult/policy acknowledgement, and safety review. Shared identity supports Google verified-email publication; password-only posters stay pending for operator review.
 
+If Google sign-in fails after returning to Nearby, the sign-in page offers a fresh attempt and preserves the selected Nearby destination. An account database error includes a support reference.
+
 ## Current flows
 Area/keyword/category search, optional approximate H3 location search (1–10 km), saved finds/preferences, own submission status/withdrawal, reports, private compressed promotional images, AI review and audited operator decisions. Text prefers configured Groq; images require configured Gemini. Review failures never publish. Safety screening does not verify a business or guarantee an offer. Migrations 0009/0010 own separate marketplace tables.
 

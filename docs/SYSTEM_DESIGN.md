@@ -199,7 +199,9 @@ The UI shows a paper-derived timer and locally autosaves unsubmitted draft answe
 
 ### Google identity link
 
-Password accounts remain supported. When `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_OAUTH_REDIRECT_URI` are configured, `/auth` also offers a Google authorization-code flow. The browser receives a short-lived HTTP-only, SameSite=Lax state cookie before redirecting to Google. The callback verifies that state, exchanges the code server-side, requires a verified email, then stores only `provider`, provider subject, verified email, and the linked Paper Shapers user ID in `auth_identities`. It does not request product-data scopes or store access/refresh tokens. A matching verified email may link an existing password account; all other identity collisions fail closed. The launch configuration and required callback tests are documented in [LAUNCH_READINESS.md](LAUNCH_READINESS.md).
+Password accounts remain supported. With `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` configured, `/auth` also offers a Google authorization-code flow with an exact callback registered for each HTTPS host. The browser receives a short-lived HTTP-only, SameSite=Lax state cookie before redirecting to Google. The callback verifies that state, exchanges the code server-side, requires a verified email, then stores only the provider, provider subject, verified email and linked Paper Shapers user ID in `auth_identities`. A matching verified email may link an existing password account. Identity collisions fail closed. The application stores no provider access or refresh tokens.
+
+An account or session database error clears OAuth state, returns to sign-in with the validated destination and issues no session cookie. The runtime log records a support reference, a fixed callback stage and an allowlisted error code. Deployment preflight checks that the web runtime has the expected read and insert grants when Google login is enabled. See the [callback runbook](production/02-vercel/README.md#google-callback-troubleshooting).
 
 ### NCERT & CBSE Textbook Scraper and Tabular Curriculum Pipeline
 

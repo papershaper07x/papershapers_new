@@ -25,6 +25,17 @@ test('schema preflight fails closed before a missing marketplace schema can depl
  const queries=[];const existing=async(strings,...values)=>{queries.push([strings.join(''),values]);return strings.join('').includes('version FROM')?[{version:'0013_marketplace_discovery'}]:[{relation:'exists'}];};
  await verifyVercelSchema(existing,{MARKETPLACE_ENABLED:'true'});assert.ok(queries.every(([query])=>!/^\s*(INSERT|UPDATE|DELETE|ALTER|CREATE|GRANT)/i.test(query)));
 });
+test('Google OAuth preflight detects a missing identity insert grant', async () => {
+ const env = { GOOGLE_CLIENT_ID: 'synthetic-client', GOOGLE_CLIENT_SECRET: 'synthetic-secret' };
+ const sql = async (strings, relation) => {
+  if (strings[0].includes('has_table_privilege')) {
+   return [{ can_read: true, can_insert: relation !== 'public.auth_identities' }];
+  }
+  return [{ relation: 'exists' }];
+ };
+ await assert.rejects(() => verifyVercelSchema(sql, env), /SELECT and INSERT on public\.auth_identities/);
+ await verifyVercelSchema(sql, {});
+});
 test('preview robots, sitemap and response headers suppress discovery without database reads',async()=>{
  const previous={VERCEL:process.env.VERCEL,VERCEL_ENV:process.env.VERCEL_ENV};
  try{

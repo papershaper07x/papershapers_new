@@ -2,7 +2,13 @@
 
 import { FormEvent, useState } from "react";
 
-export function AuthPanel({ next, initialMode = "signup", googleEnabled = false }: { next: string; initialMode?: "login" | "signup"; googleEnabled?: boolean }) {
+export function AuthPanel({ next, initialMode = "signup", googleEnabled = false, googleError, reference }: {
+  next: string;
+  initialMode?: "login" | "signup";
+  googleEnabled?: boolean;
+  googleError?: string;
+  reference?: string;
+}) {
   const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,6 +45,7 @@ export function AuthPanel({ next, initialMode = "signup", googleEnabled = false 
   }
 
   return <div className="auth-card">
+    {googleError && <p className="form-error" role="alert">{googleError}{reference && <><br /><small>Support reference {reference}</small></>}</p>}
     <div className="auth-tabs" role="tablist" aria-label="Account action">
       <button className={mode === "signup" ? "is-active" : ""} onClick={() => { setMode("signup"); setError(""); }} type="button">Create account</button>
       <button className={mode === "login" ? "is-active" : ""} onClick={() => { setMode("login"); setError(""); }} type="button">Sign in</button>
