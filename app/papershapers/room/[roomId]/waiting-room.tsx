@@ -11,12 +11,15 @@ export function WaitingRoom({ studentName, roomId }: { studentName: string; room
     const interval = setInterval(() => {
       setDots((prev) => (prev.length >= 3 ? "." : prev + "."));
     }, 600);
-    const poll = setInterval(() => {
-      router.refresh();
-    }, 3500);
+    const refresh = () => {
+      if (!document.hidden) router.refresh();
+    };
+    const poll = setInterval(refresh, 10000);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       clearInterval(interval);
       clearInterval(poll);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [router]);
 

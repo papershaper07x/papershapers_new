@@ -2,6 +2,12 @@
 
 ## 2026-11-29
 
+- Recorded the post-quota recovery review, regression checks and alternatives for unattended Study queue recovery.
+
+- Removed idle Study queue polling. New requests and visits to recoverable jobs wake the worker. Reduced classroom refresh frequency and paused it in hidden tabs.
+
+- Documented how to recover Render and Vercel when Neon suspends a project for exceeding its quota.
+
 - Return to sign-in with a retry message and support reference if a Google callback hits an account database error. Vercel preflight checks the web role’s Google sign-in grants without writing to Neon.
 
 ## 2026-11-28

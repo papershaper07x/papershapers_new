@@ -10,10 +10,15 @@ export function RoomLiveMonitor({ roomId }: { roomId: string }) {
 
   useEffect(() => {
     if (!autoRefresh) return;
-    const interval = setInterval(() => {
-      router.refresh();
-    }, 5000);
-    return () => clearInterval(interval);
+    const refresh = () => {
+      if (!document.hidden) router.refresh();
+    };
+    const interval = setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [autoRefresh, router]);
 
   const copyLink = () => {
@@ -39,7 +44,7 @@ export function RoomLiveMonitor({ roomId }: { roomId: string }) {
           background: autoRefresh ? "rgba(0, 180, 50, 0.1)" : "transparent",
         }}
       >
-        {autoRefresh ? "🟢 Live Updates: ON (5s)" : "⚪ Live Updates: PAUSED"}
+        {autoRefresh ? "🟢 Live Updates: ON (15s)" : "⚪ Live Updates: PAUSED"}
       </button>
       <button type="button" onClick={copyLink} className="button">
         {copied ? "✓ Link Copied!" : "📋 Copy Student Link"}

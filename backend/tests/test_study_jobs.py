@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 from backend.app.database import Database
 from backend.app.schemas import StudyPaperRequest
 from backend.app.study import _save_paper, get_paper, list_papers
-from backend.app.study_jobs import enqueue, job_status, run_next
+from backend.app.study_jobs import enqueue, job_status, recent_jobs, run_next
 
 
 class GenerationJobTests(unittest.IsolatedAsyncioTestCase):
@@ -27,6 +27,23 @@ class GenerationJobTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(job_status(self.db, self.job["id"], "owner")["status"], "queued")
         self.assertIsNone(get_paper(self.db, self.job["id"], "owner"))
         self.assertEqual(list_papers(self.db, "owner"), [])
+
+    async def test_owner_revisiting_a_queued_or_expired_job_wakes_recovery(self):
+        with patch("backend.app.study_jobs.wake_worker") as wake:
+            self.assertIsNone(job_status(self.db, self.job["id"], "another-user"))
+            wake.assert_not_called()
+            job_status(self.db, self.job["id"], "owner")
+            wake.assert_called_once()
+            wake.reset_mock()
+            with self.db.connect() as db:
+                db.execute("UPDATE generated_papers SET status = 'job-running:1' WHERE id = ?", (self.job["id"],))
+            recent_jobs(self.db, "owner")
+            wake.assert_called_once()
+            wake.reset_mock()
+            with self.db.connect() as db:
+                db.execute("UPDATE generated_papers SET status = 'job-running:9999999999' WHERE id = ?", (self.job["id"],))
+            job_status(self.db, self.job["id"], "owner")
+            wake.assert_not_called()
 
     async def test_trace_survives_queue_restart_and_support_reference_matches_failure_log(self):
         import json

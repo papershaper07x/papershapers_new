@@ -12,6 +12,8 @@ The public chapter catalogue retains its one-hour server cache. During signed-in
 
 ## Full-paper continuity
 
+The worker checks the durable queue once on startup, then sleeps without database polling. A new enqueue or an owner visiting a queued or expired job signals the local worker. After a crash, a still-valid lease is not reclaimed early. A later user visit or enqueue after expiry triggers recovery. This relies on a single API/worker process for prompt wakeup and does not provide unattended cross-instance recovery.
+
 Full and board requests use the existing account transaction lock to admit one active full paper per owner. Identical active briefs reuse the same row. Worker progress and publication compare the claimed status before writing. The owner-only status URL polls only while visible, with bounded timeouts and backoff. The Study desk’s history request can also include a short list of active jobs and failed jobs from the last day. The queue, checkpoints, and saved papers use the existing database schema.
 
 ## Personal Gemini pilot
@@ -348,7 +350,7 @@ Media writes also enforce a configurable 50 MB compressed-payload storage ceilin
 
 Study browser writes (generation, assessment, feedback, contact and briefs) now also require the destination Origin, closing the shared-cookie sibling-domain request gap. Provider webhooks retain their signature-based authentication. Normal same-origin Study/browser requests remain supported.
 
-Resource optimisation adds a one-connection default (configurable 1–5), 10-second PostgreSQL connection/statement ceilings, narrow SQL pagination with 51 rows, partial indexes in migration 0011, one-at-a-time native image decoding, and one-at-a-time/deadline-bounded marketplace review. A populated SSR board avoids its duplicate initial client fetch. Study worker enqueue sends an in-process thread-safe wakeup; idle recovery polling backs off to ten minutes and claims one job at a time. This enables quiet database periods but is not a distributed notification bus: other-process jobs/crash recovery can wait for the poll interval. Use one backend process for the pilot. Full cloud memory and latency verification remains required; see RESOURCE_PLAN.md.
+Resource optimisation adds a one-connection default (configurable 1–5), 10-second PostgreSQL connection/statement ceilings, narrow SQL pagination with 51 rows, partial indexes in migration 0011, one-at-a-time native image decoding, and one-at-a-time/deadline-bounded marketplace review. A populated SSR board avoids its duplicate initial client fetch. Study workers receive an in-process thread-safe wakeup from enqueue and recovery visits. They do not poll the idle database. Use one backend process for the pilot. Full cloud memory and latency verification remains required; see RESOURCE_PLAN.md.
 
 Pilot media admission also caps the table at 1,000 images, including private and expired images. This complements the byte budget and bounds metadata overhead from tiny-image submissions.
 

@@ -148,7 +148,7 @@ Study POST browser actions now reject missing/foreign Origin headers before gene
 
 Shared sign-out and preference controls now handle failed requests visibly. Marketplace saved metadata is bounded and validated. Study sign-out uses a full navigation after successful cookie invalidation to discard stale private client state.
 
-The Study worker now claims one eligible job and backs off idle polling to ten minutes. Jobs enqueued through the same backend wake it immediately; other-process/crash recovery uses the fallback poll. Use one backend process for the small pilot. This reduces idle Neon compute use while preserving durable jobs. Resource configuration and hosting tradeoffs live in docs/RESOURCE_PLAN.md.
+The Study worker checks the queue on startup, then waits in memory until a new job or a visit to a recoverable job wakes it. An expired job may need a later status-page or Study-desk visit after a crash. Use one backend process for the pilot. Waiting students refresh every ten seconds and the teacher monitor every fifteen seconds while visible.
 
 Curriculum and source-instruction caches now retain one source path each rather than four, avoiding redundant large curriculum corpora. Approved learning content remains intact.
 

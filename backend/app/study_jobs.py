@@ -34,8 +34,12 @@ def wake_worker() -> None:
             pass  # A concurrent shutdown is safe: the committed job remains durable.
 
 
-def idle_delay(previous: float) -> float:
-    return min(max(previous * 2, 2), 600)
+def recoverable(state: str) -> bool:
+    if state == "job-queued":
+        return True
+    prefix = "job-running:"
+    lease = state.removeprefix(prefix)
+    return state.startswith(prefix) and lease.isdigit() and int(lease) < int(time.time())
 
 
 def enqueue(database: Database, router: LLMRouter, request: StudyPaperRequest, *, personal_gemini: bool = False) -> dict:
@@ -71,6 +75,8 @@ def recent_jobs(database: Database, user_id: str) -> list[dict]:
         rows = db.execute("""SELECT id, grade, subject, paper_size, status FROM generated_papers
             WHERE user_id = ? AND (status = 'job-queued' OR status LIKE 'job-running:%' OR (status = 'job-failed' AND created_at >= ?))
             ORDER BY CASE WHEN status = 'job-failed' THEN 1 ELSE 0 END, created_at DESC LIMIT 10""", (user_id, since)).fetchall()
+    if any(recoverable(row["status"]) for row in rows):
+        wake_worker()
     return [{**dict(row), "status": {"job-queued": "queued", "job-failed": "failed"}.get(row["status"], "generating")} for row in rows]
 
 
@@ -80,6 +86,8 @@ def job_status(database: Database, job_id: str, user_id: str) -> dict | None:
     if not row:
         return None
     state = row["status"]
+    if recoverable(state):
+        wake_worker()
     if state == "generated":
         return {"id": job_id, "status": "ready", "paper_id": job_id}
     if state == "job-failed":
@@ -186,22 +194,16 @@ async def worker(database: Database, router: LLMRouter) -> None:
     _worker_loop = asyncio.get_running_loop()
     signal = asyncio.Event()
     _worker_event = signal
-    delay = 1.0
+    signal.set()
     try:
         while True:
+            await signal.wait()
             signal.clear()
             try:
-                if await run_next(database, router):
-                    delay = 1.0
-                    continue
+                while await run_next(database, router):
+                    pass
             except Exception as error:
                 logger.warning("Generation worker unavailable (%s)", type(error).__name__)
-            delay = idle_delay(delay)
-            try:
-                await asyncio.wait_for(signal.wait(), timeout=delay)
-                delay = 1.0
-            except TimeoutError:
-                pass
     finally:
         if _worker_event is signal:
             _worker_event = None

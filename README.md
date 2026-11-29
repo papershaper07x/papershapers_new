@@ -8,7 +8,11 @@ The local web and API can use the same reviewed Neon database with separate rest
 
 For a Google sign-in failure after returning from Google, see the [callback recovery and database checks](docs/production/02-vercel/README.md#google-callback-troubleshooting).
 
+If the Render image builds but startup logs show a Neon quota error, follow the [quota recovery runbook](docs/production/02-vercel/README.md#neon-quota-suspension).
+
 ## Study generation troubleshooting
+
+The Study worker now waits in memory while idle instead of querying Neon periodically. A new paper request wakes it. Following a crash, an owner can reopen a queued or expired job to resume recovery. See [resource planning](docs/RESOURCE_PLAN.md).
 
 For rollout readiness, environment settings and verification evidence, see the [production handoff](docs/production/README.md). Acquisition checks for the Class 10 and 12 practice starters are in the [promotion runbook](docs/production/05-marketing-promotion/README.md).
 

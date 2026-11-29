@@ -6,10 +6,20 @@
 - A populated server-rendered board no longer repeats its initial query in the browser. Interactive search still fetches fresh results. Guides are static pages; images are lazy-loaded. Private/session/search/media responses are not turned into unsafe blanket CDN caches.
 - Image processing admits one job per web instance, uses one Sharp thread, disables its operation cache and caps server decoding at four million pixels (down from sixteen million). The browser resizes before upload. Excess work returns a short retry response instead of building an in-memory queue. Stored outputs remain ≤250 KB with a 50 MB compressed-payload budget. PostgreSQL overhead/backups are additional.
 - Marketplace AI review admits one call per backend process and has an 18-second endpoint deadline, below the web's 20-second review deadline. Busy/failed reviews remain pending. Existing provider retry and global spending limits remain in force. Study generation still has its own existing request/queue limits.
-- Study claims only one runnable/expired-lease job rather than loading 100 queued JSON bodies. Idle polling backs off from two seconds to ten minutes. Enqueue on this backend wakes its worker immediately via a thread-safe event. Polling eventually leaves time for Neon scale-to-zero. Jobs committed by another process or after a crash may wait up to the fallback interval; use one API/worker process for this small pilot. Do not deploy multiple independent worker replicas without reviewing wakeup and queue latency.
+- Study checks its durable queue once at startup and drains it when signalled by an enqueue. An idle worker waits in memory without database polling. Returning to a queued job or an expired running job signals recovery. After a crash, an unexpired lease needs a later visit after expiry or a new enqueue to resume. Use one backend process for this pilot. The wakeup is process-local and does not guarantee unattended recovery across instances.
 - Python PostgreSQL connections close after each transaction and now have connection/query time limits. No new pool service, Redis, Kafka, model runtime or browser mapping SDK is introduced.
 
 These are bounds and reduced work, not a guarantee that any free plan can handle unlimited traffic. Measure RSS, CPU, cold-start latency, image-busy responses, review backlog, database storage and connections on the actual host before increasing limits.
+
+## Important follow-up after Neon quota resets
+
+The event-driven worker is a release candidate that needs production verification after database access returns. Record Neon compute activity and Render uptime over a representative quiet period. Check whether external monitors call the database-backed `/health` endpoint, and compare the compute graph with actual traffic. The exhausted quota alone does not establish which source caused the usage.
+
+The worker change trades unattended crash recovery for no recurring idle queue queries. After a process crash, a job with an unexpired lease remains reserved. A new enqueue or an owner reopening its status page or Study desk after the lease expires triggers another recovery check. An idle worker cannot discover a job inserted by another process without such a trigger. Use one API/worker process and monitor queued and expired jobs. Do not describe closed-page completion as guaranteed through a host restart.
+
+Before accepting this behavior long term, verify in an isolated environment that a new request wakes the worker, multiple queued jobs drain, a graceful restart releases its claim, and an abrupt restart followed by a visit after lease expiry resumes safely without duplicate publication or quota charges. Repeat a real end-to-end paper request after Neon and an eligible AI provider are available. Check the classroom waiting room and teacher monitor for acceptable 10- and 15-second visible-tab updates, hidden-tab pausing, and immediate refresh on return.
+
+If unattended recovery or multiple workers become a product requirement, evaluate a durable event or queue service and its actual free-tier limits, or a deliberately bounded scheduled recovery check with measured Neon compute usage. Compare recovery latency, crash handling, operational cost and deployment complexity before changing the worker. Reverting to ten-minute polling would reintroduce regular database wakeups. A quota reset alone does not establish that this is affordable or necessary.
 
 ## Practical service split
 | Responsibility | Current recommendation | Tradeoff |
@@ -35,7 +45,7 @@ Cloudflare Workers have strict CPU/resource ceilings on free plans; do not move 
 5. Configure CDN/DNS protections only after testing OAuth, shared cookies, no-store responses and domain routing. Never cache private dashboards, APIs or moderation-dependent media with a cache-everything rule.
 
 ## Validation and limits
-Automated tests cover image admission-slot release, worker backoff/thread wakeup, busy AI review rejection, search correctness and the existing Study queue lifecycle. The local HTTP/database harness continues to run on isolated PGlite; production Neon locking, role grants, cloud RSS/CPU, cold starts and distributed concurrency remain unverified until those environments are configured.
+Automated tests cover image admission-slot release, worker idle waiting and thread wakeup, busy AI review rejection, search correctness and the existing Study queue lifecycle. The local HTTP/database harness continues to run on isolated PGlite; production Neon locking, role grants, cloud RSS/CPU, cold starts and distributed concurrency remain unverified until those environments are configured.
 
 The image table also has a hard 1,000-image admission ceiling, including pending/expired records, so tiny images cannot evade the payload budget while accumulating excessive row/index overhead. Capacity exhaustion requires operator retention/deletion work or a documented storage migration; it never silently enables paid storage.
 

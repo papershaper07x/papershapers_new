@@ -43,7 +43,7 @@ The completed generation envelope includes `generation_metrics`: actual outbound
 
 ## User-visible changes
 
-Polling returns owner-scoped writing/checking/repairing/assembling progress, validated/checked question counts and total questions. It never returns unfinished question text. The planner shows those real counts and a progress indicator instead of an invented countdown. The task continues if the page is closed; completed work remains in the private study desk.
+Polling returns owner-scoped writing/checking/repairing/assembling progress, validated/checked question counts and total questions. It never returns unfinished question text. The planner shows those real counts and a progress indicator instead of an invented countdown. Work continues when the page closes while the worker remains running. After a crash, return to the status page or Study desk after the lease expires to resume recovery. Completed work remains in the private study desk.
 
 The reader adds a question/chapter/full-length summary, section navigation and expandable chapter-mark coverage. Preparation details disclose the current completion's call count and reused work. Code, long formulas, subparts and OR choices retain their exam rendering, with improved wrapping/spacing and print exclusions for navigation and diagnostics. Generated answer outlines remain outside the question-only paper body.
 
