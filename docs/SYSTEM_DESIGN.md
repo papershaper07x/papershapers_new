@@ -394,3 +394,7 @@ Practice-format v3 checkpoints each accepted batch in `generated_paper_cache`, k
 Board-mock jobs have a 1500-second execution limit and 30-minute browser polling window so twenty generation/verification calls can respect free-tier pacing; chapter-practice execution limits remain 420/660 seconds. These remain durable API-host jobs, not long-running serverless web requests.
 
 Case-study slots now include mandatory per-question JSON shapes with three subparts carrying 1/1/2 marks, rather than describing parts as an optional generic field. Gemini 2.5 Flash thinking is bounded by `GEMINI_THINKING_BUDGET` (default 1024, never more than one quarter of the existing output cap), leaving room for complete JSON; other model families keep their existing configuration.
+
+## 17 December 2026 — Free board revision
+
+Public Maths revision papers are prerendered from portal-owned content. They require no account, worker, database, model call or browser fetch. Board mocks write two groups (Q1–25 and Q26–38), pool missing slots for repair, and solve/check before publishing. The server charges each outbound attempt to the job and site ledger in one transaction; the five-call job ceiling survives worker restarts. A retry may restore validated work from the same owner’s failed brief. After a successful job, the next request asks for newly written questions and uses prior prompts as variation guidance. Personal board checkpoints are namespaced by credential version. Existing account, site and per-paper limits still apply.

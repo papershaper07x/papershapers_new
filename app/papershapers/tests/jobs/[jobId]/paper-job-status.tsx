@@ -85,7 +85,7 @@ export function PaperJobStatus({ jobId }: { jobId: string }) {
       {job?.status === "failed" && <p>{job.error || "You can try again from the paper planner."}</p>}
     </section>
     {job?.status === "ready" && job.paper_id ? <Link className="button button--accent" href={`/papershapers/papers/${job.paper_id}`}>Open my paper</Link>
-      : job?.status === "failed" ? <><Link className="button" href="/papershapers/tests/new">Open the paper planner</Link><p>Keep revising with <OfficialStudyLinks />.</p></>
+      : job?.status === "failed" ? <><Link className="button" href="/papershapers/tests/new">Open the paper planner</Link><p>Keep revising with <OfficialStudyLinks /> · Free Maths revision papers: <Link href="/papershapers/board-practice/class-10/revision">Class 10</Link> or <Link href="/papershapers/board-practice/class-12/revision">Class 12</Link>.</p></>
       : <p>You can close this page and return from your study desk. If preparation has paused, checking your status gives it a chance to resume.</p>}
     {paused && <button className="button" type="button" onClick={() => { setPaused(false); setNotice(""); setRefresh((value) => value + 1); }}>Check again</button>}
   </>;

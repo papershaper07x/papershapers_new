@@ -66,17 +66,20 @@ async def generate_paper(database: Database, router: LLMRouter, request: StudyPa
             with database.connect() as db:
                 db.execute("UPDATE generated_papers SET status = 'job-failed' WHERE id = ? AND user_id = ? AND status = 'direct-running'", (reservation, request.user_id))
             raise
-    router = router.for_paper(12, output_tokens=8192) if request.mode == "board-mock" else router.for_paper(10)
+    router = router.for_paper(5, output_tokens=8192, job_id=job_id) if request.mode == "board-mock" else router.for_paper(10)
     if request.mode == "board-mock":
         from .board_mock import generate_board_mock
         from .board_profiles import CHAPTERS
         paper = await generate_board_mock(router, request, database=database, job_id=job_id)
         request = request.model_copy(update={"paper_size": "full", "chapters": CHAPTERS[request.grade]})
-        checkpoint_key = paper.pop("_checkpoint_key", None)
-        saved = _save_paper(database, request, paper, ",".join(paper["generation_providers"]), generation_source="batch-recovery" if paper.get("reused_questions") else "fresh", job_id=job_id)
-        if checkpoint_key:
-            _store_cached_paper(database, checkpoint_key, {"complete": True}, saved["provider"], router.settings.study_generation_cache_hours)
-        return saved
+        # Retain the last edition for variation, and resume only unfinished work.
+        reused = paper.get("reused_questions", 0)
+        source = "batch-recovery" if reused else "fresh"
+        if reused == len(paper["questions"]) and paper["generation_metrics"]["provider_calls"] == 0:
+            source = "cached-recovery"
+        checkpoint_key = paper.pop("_checkpoint_key")
+        return _save_paper(database, request, paper, ",".join(paper["generation_providers"]),
+                           generation_source=source, job_id=job_id, board_checkpoint=checkpoint_key)
     selected = validate_selection(router.settings.study_curriculum_csv_path, request.board, request.grade, request.subject, request.chapters)
     if not selected["chapters"]:
         raise ValueError("Choose at least one chapter to generate a practice paper")
@@ -283,7 +286,7 @@ def _load_cached_paper(database: Database, generation_key: str) -> dict[str, Any
     return {**paper, "cached_from_provider": row["provider"]}
 
 
-def _save_paper(database: Database, request: StudyPaperRequest, paper: dict[str, Any], provider: str, *, generation_source: str, job_id: str | None = None) -> dict[str, Any]:
+def _save_paper(database: Database, request: StudyPaperRequest, paper: dict[str, Any], provider: str, *, generation_source: str, job_id: str | None = None, board_checkpoint: str | None = None) -> dict[str, Any]:
     paper_id = job_id or str(uuid.uuid4())
     created_at = datetime.now(UTC).isoformat()
     value = {**paper, "id": paper_id, "provider": provider, "generation_source": generation_source, "created_at": created_at}
@@ -294,6 +297,12 @@ def _save_paper(database: Database, request: StudyPaperRequest, paper: dict[str,
                 (provider, json.dumps(value), request.paper_size, json.dumps(request.chapters), job_id, request.user_id, job_claim.get() or "direct-running")).rowcount
             if not updated:
                 raise GenerationUnavailableError("This generation reservation has expired.")
+            if board_checkpoint:
+                # Store full solutions only in the library after publication.
+                summary = {"complete": True, "job_id": job_id, "questions": [
+                    {"id": q["id"], "text": q["text"][:180]} for q in paper["questions"]]}
+                db.execute("UPDATE generated_paper_cache SET paper_json = ? WHERE generation_key = ?",
+                           (json.dumps(summary), board_checkpoint))
             return value
         db.execute("INSERT INTO generated_papers (id, user_id, paper_size, board, grade, subject, chapters_json, provider, status, paper_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (paper_id, request.user_id, request.paper_size, request.board, request.grade, request.subject, json.dumps(request.chapters), provider, "generated", json.dumps(value), created_at))
     return value

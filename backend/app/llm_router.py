@@ -13,6 +13,7 @@ import httpx
 
 from .config import Settings
 from .database import Database
+from .generation import job_claim
 from .llm_budget import BudgetExhaustedError, reserve_provider_call
 from .observability import event, elapsed
 from .study_credentials import PersonalGeminiError
@@ -32,6 +33,7 @@ class ProviderPacing:
 class RunBudget:
     limit: int
     used: int = 0
+    job_id: str | None = None
 
 
 class GenerationUnavailableError(RuntimeError):
@@ -98,9 +100,9 @@ class LLMRouter:
         child.personal_gemini_key = load_key
         return child
 
-    def for_paper(self, limit: int, *, output_tokens: int = 6144) -> "LLMRouter":
+    def for_paper(self, limit: int, *, output_tokens: int = 6144, job_id: str | None = None) -> "LLMRouter":
         child = self.with_settings(llm_max_output_tokens=min(output_tokens, self.settings.llm_max_output_tokens))
-        child.run_budget = RunBudget(limit)
+        child.run_budget = RunBudget(limit, job_id=job_id)
         return child
 
     @property
@@ -120,6 +122,8 @@ class LLMRouter:
         rate_limited = False
         output_limited = False
         for provider_index, provider in enumerate(self.settings.provider_order):
+            if remaining[0] == 0:
+                break
             if image_base64 and provider != "gemini":
                 continue
             try:
@@ -177,7 +181,7 @@ class LLMRouter:
         for index in available[:key_limit] if key_limit is not None else available:
             if remaining is not None:
                 if remaining[0] <= 0:
-                    raise BudgetExhaustedError("The AI retry limit was reached. Please try again later.", scope="retry")
+                    break
                 remaining[0] -= 1
             started = time.perf_counter()
             try:
@@ -257,9 +261,12 @@ class LLMRouter:
         try:
             if self.run_budget and self.run_budget.used >= self.run_budget.limit:
                 raise BudgetExhaustedError("This paper reached its bounded AI attempt limit. Accepted questions were checkpointed; retry to resume.", scope="paper")
-            reserve_provider_call(Database(self.settings.db_path, self.settings.database_url), self.settings.llm_daily_call_limit, self.settings.llm_monthly_call_limit)
+            used = reserve_provider_call(Database(self.settings.db_path, self.settings.database_url),
+                self.settings.llm_daily_call_limit, self.settings.llm_monthly_call_limit,
+                job_id=self.run_budget.job_id if self.run_budget else None,
+                claim=job_claim.get() or "direct-running", paper_limit=self.run_budget.limit if self.run_budget else 0)
             if self.run_budget:
-                self.run_budget.used += 1
+                self.run_budget.used = used or self.run_budget.used + 1
         except Exception as error:
             if getattr(error, "sqlstate", None) in {"42P01", "42501"}:
                 raise GenerationConfigurationError("The AI budget table or runtime grants are missing. Apply migration 0008_llm_budget with the database owner and grant the backend SELECT/INSERT/UPDATE.") from error
@@ -267,9 +274,18 @@ class LLMRouter:
         if provider == "gemini":
             return await self._gemini(system, prompt, api_key, image_base64=image_base64) if image_base64 else await self._gemini(system, prompt, api_key)
         if provider == "groq":
-            return await self._openai_compatible("https://api.groq.com/openai/v1/chat/completions", self.settings.groq_model, system, prompt, api_key, reasoning_format="hidden", max_completion_tokens=self.settings.llm_max_output_tokens)
+            extra = None
+            if self.run_budget and self.run_budget.job_id:
+                if self.settings.groq_model in {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}:
+                    extra = {"reasoning_effort": "low"}
+                elif self.settings.groq_model == "qwen/qwen3.8-27b":
+                    extra = {"reasoning_effort": "none"}
+            return await self._openai_compatible("https://api.groq.com/openai/v1/chat/completions", self.settings.groq_model, system, prompt, api_key, reasoning_format="hidden", max_completion_tokens=self.settings.llm_max_output_tokens, extra_payload=extra)
         if provider == "nvidia":
-            return await self._openai_compatible("https://integrate.api.nvidia.com/v1/chat/completions", self.settings.nvidia_model, system, prompt, api_key)
+            extra = None
+            if self.run_budget and self.run_budget.job_id and self.settings.nvidia_model == "nvidia/nemotron-3.5-lightning-30b-a3b":
+                extra = {"chat_template_kwargs": {"enable_thinking": False}}
+            return await self._openai_compatible("https://integrate.api.nvidia.com/v1/chat/completions", self.settings.nvidia_model, system, prompt, api_key, extra_payload=extra)
         if provider == "openrouter":
             return await self._openai_compatible("https://openrouter.ai/api/v1/chat/completions", self.settings.openrouter_model, system, prompt, api_key, provider="openrouter", extra_payload={"provider": {"data_collection": "deny", "require_parameters": True, **({"max_price": {"prompt": 0, "completion": 0, "request": 0, "image": 0}} if self.settings.openrouter_free_only else {})}})
         if provider == "cloudflare":

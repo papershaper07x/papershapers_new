@@ -1,0 +1,66 @@
+type Section = { marks: number; items: [string, string][] };
+
+export const revisionPapers: Record<"10" | "12", Section[]> = {
+  "10": [
+    { marks: 2, items: [
+      ["Find the HCF and LCM of 84 and 126.", "84 = 2² × 3 × 7 and 126 = 2 × 3² × 7. HCF = 42 and LCM = 252."],
+      ["Find the zeroes of x² − 9x + 18 and check their sum.", "The factors are (x − 3)(x − 6). The zeroes add to 9."],
+      ["Find the midpoint and length of the segment from (−2, 1) to (4, 9).", "Midpoint (1, 5). Length = √(6² + 8²) = 10."],
+      ["Two fair dice are rolled. Find the probability that their sum is 5.", "Four ordered pairs out of 36 give 5. Probability = 1/9."],
+      ["Find the length and area of a 90° sector of radius 8 cm (length means its arc).", "One quarter of the circumference is 4π cm. One quarter of the disc is 16π cm²."],
+    ] },
+    { marks: 3, items: [
+      ["Prove that √3 is irrational.", "Assume a/b in lowest terms has square 3. Then 3 divides a² and hence a. Writing a = 3k gives b² = 3k², so 3 also divides b, a contradiction."],
+      ["Solve 3x + 2y = 16 and x − y = 2 by elimination.", "Add twice the second equation to the first. Then 5x = 20, so x = 4 and y = 2."],
+      ["Find k if x² − kx + 16 has equal roots. Give the root for each k.", "The discriminant k² − 64 vanishes. For k = 8 the root is 4. For k = −8 it is −4."],
+      ["An arithmetic progression starts at 11 and falls by 3 each term. Which term first becomes negative? Find the sum up to that term.", "The fifth term is −1 and the fourth is 2. S₅ = 5(11 − 1)/2 = 25."],
+      ["Point P divides A(−1, 2) to B(9, 7) internally with AP:PB = 2:3. Find P and verify the ratio by lengths.", "P = (3, 4). AP = 2√5 and PB = 3√5."],
+      ["In triangle ABC, D lies on AB and E on AC with DE parallel to BC. If AD = 4, DB = 2 and AC = 9 cm, find AE and EC.", "Similar triangles give AE/9 = 4/6. AE = 6 cm and EC = 3 cm."],
+      ["For acute θ with tan θ = 5/12, find sin θ, cos θ and (1 − sin²θ)/cos θ.", "The sides are proportional to 5, 12, 13. The answers are 5/13, 12/13 and 12/13."],
+      ["From P, a tangent touches a circle at T. The centre is O, OP = 17 and OT = 8 cm. Find PT and the area of triangle OPT.", "OT is perpendicular to PT. PT = √(289 − 64) = 15 cm. Area = 60 cm²."],
+      ["A bag contains 4 red, 3 blue and 5 green counters. How many red counters must be added so that drawing red has probability 1/2?", "Solve (4 + x)/(12 + x) = 1/2. Adding 4 red counters gives 8 of 16."],
+      ["For class intervals [0,10), [10,20), [20,30) with frequencies 4, 8, 8, estimate the mean using midpoints.", "The weighted sum is 4×5 + 8×15 + 8×25 = 340. Divide by 20 to get 17."],
+    ] },
+    { marks: 5, items: [
+      ["A rectangle has area 96 m². Its length exceeds its width by 4 m. Form and solve a quadratic for its width, then find its perimeter.", "w(w + 4) = 96 gives (w − 8)(w + 12) = 0. Only 8 m is feasible. Length 12 m, perimeter 40 m."],
+      ["A hall has 18 seats in its first row and 2 more in each successive row. Find the seats in row 15, the total in 15 rows, and the first row with at least 60 seats.", "aₙ = 18 + 2(n − 1). Row 15 has 46. Total = 15(18 + 46)/2 = 480. Row 22 first reaches 60."],
+      ["From level ground the elevation of a tower top is 30°. Walking 20 m directly towards its base increases the angle to 60°. Find the tower height and both horizontal distances.", "Let the nearer distance be d. Then h = √3d = (d + 20)/√3. Thus d = 10 m, farther distance = 30 m and h = 10√3 m."],
+      ["A solid consists of a radius-3 cm hemisphere attached to a cone of the same radius and height 4 cm. Find its volume and exposed surface area.", "Cone slant height = 5. Volumes = 12π and 18π, total 30π cm³. Exclude the joined bases. Curved areas sum to 15π + 18π = 33π cm²."],
+      ["A circle is inscribed in triangle ABC. Tangent segments from A have length 4 cm, from B 5 cm and from C 3 cm. Find all sides and the perimeter. If its area is 12√5 cm², find the inradius.", "Equal tangents give AB = 9, BC = 8 and CA = 7 cm. Perimeter = 24 cm. Joining the centre to the vertices gives area = r × semiperimeter, so r = √5 cm."],
+      ["A circular lawn of radius 7 m has a uniform path 2 m wide outside it. Find the path area, outer boundary length and cost to pave the path at ₹150/m². Leave π exact.", "Outer radius = 9 m. Area difference = 32π m², outer perimeter = 18π m, cost = ₹4800π."],
+      ["A school sells adult tickets at ₹80 and student tickets at ₹50. A total of 120 tickets brings in ₹7500. Find each number and the new revenue if 10 adult tickets are replaced by student tickets.", "a + s = 120 and 80a + 50s = 7500 give a = 50 and s = 70. Replacing ten reduces revenue by ₹300 to ₹7200."],
+      ["For intervals [0,10), [10,20), [20,30), [30,40), frequencies are 5, 9, 12, 4. Find the median class, estimate the median, and find the percentage in the last two classes.", "Cumulative counts are 5, 14, 26, 30. The median class is [20,30). Median = 20 + 10(15 − 14)/12 ≈ 20.83. The percentage is 100 × 16/30 ≈ 53.33%."],
+    ] },
+  ],
+  "12": [
+    { marks: 2, items: [
+      ["For f(x) = 3x − 5 on the reals find the inverse and verify f⁻¹(f(x)).", "f⁻¹(y) = (y + 5)/3. Substitution returns x."],
+      ["Evaluate sin⁻¹(−1/2) and cos⁻¹(−1/2) in principal values.", "The principal values are −π/6 and 2π/3, respectively."],
+      ["Find a such that the matrix with rows (a, 4) and (2, a) is singular.", "Its determinant a² − 8 must vanish. Hence a = ±2√2."],
+      ["Differentiate x²eˣ and evaluate the derivative at x = 1.", "The derivative is eˣ(x² + 2x), giving 3e."],
+      ["Find a unit vector along (2, −1, 2). Find its angle with the positive y-axis.", "Divide by 3. The unit vector is (2/3, −1/3, 2/3) and the angle is cos⁻¹(−1/3)."],
+    ] },
+    { marks: 3, items: [
+      ["On the integers let a be related to b if a − b is divisible by 4. Prove this is an equivalence relation.", "Zero is divisible by 4 (reflexive). Negating a multiple preserves divisibility (symmetric). Adding two such differences gives a − c (transitive)."],
+      ["For matrices A with rows (1, 2), (0, 1) and B with rows (2, 0), (1, 3), calculate AB and BA.", "AB has rows (4, 6), (1, 3). BA has rows (2, 4), (1, 5)."],
+      ["Choose k to make f(x) = (x² − 4)/(x − 2) for x ≠ 2 and f(2) = k continuous. Find f′(2).", "Away from 2 the expression equals x + 2. Set k = 4. Then f equals x + 2 everywhere and f′(2) = 1."],
+      ["For x > 0 differentiate x to the power x using logarithms.", "Write ln y = x ln x. Then y′/y = ln x + 1, so y′ = xˣ(ln x + 1)."],
+      ["Find the intervals where x³ − 3x is decreasing and identify its local extrema.", "f′ = 3(x² − 1). The function decreases on (−1, 1). The local maximum is 2 at −1 and the minimum is −2 at 1."],
+      ["Evaluate the integral of 2x/(1 + x²) from 0 to 2.", "Use u = 1 + x². Integrating 1/u from 1 to 5 gives ln 5."],
+      ["Solve dy/dx = 2xy with y(0) = 3.", "Integration gives ln|y| = x² + C. The initial condition gives y = 3 exp(x²)."],
+      ["Find the angle between (1, 1, 0) and (1, 0, 1), and the area of their parallelogram.", "Dot product = 1 and both lengths are √2, so the angle is π/3. Area = 2 sin(π/3) = √3."],
+      ["Two independent events have probabilities 0.4 and 0.5. Find the probability of exactly one and the probability of at least one.", "Exactly one has probability 0.4×0.5 + 0.6×0.5 = 0.5. At least one has probability 1 − 0.6×0.5 = 0.7."],
+      ["Find a vector equation of the line through (1, 0, −1) and (3, 2, 0). Determine where it meets z = 2.", "Use (1, 0, −1) + t(2, 2, 1). At t = 3 the point is (7, 6, 2)."],
+    ] },
+    { marks: 5, items: [
+      ["Solve 2x + y = 7 and x + 3y = 11 using a matrix inverse. Verify by multiplication.", "The coefficient determinant is 5. The inverse has rows (3, −1), (−1, 2), divided by 5. Multiplication gives (2, 3). Substitution gives 7 and 11."],
+      ["A rectangle has perimeter 40 m. Express area as a function of its width, determine the feasible interval and prove the maximum area.", "For 0 < w < 20, A = w(20 − w). A′ = 20 − 2w vanishes at 10, and A″ = −2 throughout. The maximum is 100 m² for a square."],
+      ["Find the area enclosed by y = x² and y = 2x. Identify the intersections and explain which curve is uppermost.", "They intersect at x = 0 and 2. On this interval x(2 − x) ≥ 0. Integrating 2x − x² gives [x² − x³/3] from 0 to 2 = 4/3 square units."],
+      ["Evaluate the integral of x² ln x from 1 to e by parts.", "Take u = ln x and dv = x² dx. An antiderivative is x³ ln x/3 − x³/9. The definite result is (2e³ + 1)/9."],
+      ["Solve y′ + 2y = 4 with y(0) = 1. Verify the differential equation and find the limiting value as x grows.", "Multiply by exp(2x). Then (y exp(2x))′ = 4 exp(2x). The solution is 2 − exp(−2x). Substitution gives 4, and the limit is 2."],
+      ["Line L passes through (0, 0, 0) along (1, 1, 0). Line M passes through (0, 0, 3) along (1, −1, 0). Prove they are skew and find their shortest distance.", "The directions are nonparallel. Their z coordinates differ everywhere, so they never intersect. The vertical segment joining their given points is perpendicular to both, giving distance 3."],
+      ["Maximise 3x + 2y subject to x + y ≤ 8, 2x + y ≤ 12 and x, y ≥ 0. Give all vertices and the optimum.", "The vertices are (0,0), (6,0), (4,4), (0,8). The objective values are 0, 18, 20 and 16. Maximum 20 occurs at (4,4)."],
+      ["Machine A makes 60% of a factory’s items and B makes 40%. Their defect probabilities are 2% and 5%. Given a defective item, find the probability it came from B. Find the expected number of defective items in 1000 items of this mix.", "P(defect) = 0.6×0.02 + 0.4×0.05 = 0.032. Bayes gives P(B | defect) = 0.02/0.032 = 5/8. Expected defects = 32."],
+    ] },
+  ],
+};

@@ -18,8 +18,8 @@ export default async function StudyAiSettings() {
       <article className="legal-page page-shell">
         <Link className="text-link" href="/papershapers/tests/new">Back to the paper planner</Link>
         <h1>Study AI settings</h1>
-        <p>Save a Gemini API key from your own Google Cloud project to use when you choose personal Gemini for chapter practice. The key is encrypted when stored. You can replace or remove it here.</p>
-        <p>Google applies your project’s limits and billing settings. Check those in <a href="https://aistudio.google.com/">Google AI Studio</a> first. Google may use free-tier prompts and outputs to improve its products. Personal Gemini sends only curriculum and the selected practice options.</p>
+        <p>Save a Gemini API key from your own Google Cloud project to use when you choose personal Gemini for chapter practice or a full Maths board mock. The key is encrypted when stored. You can replace or remove it here.</p>
+        <p>Google applies your project’s limits and billing settings. Check those in <a href="https://aistudio.google.com/">Google AI Studio</a> first. Google may use free-tier prompts and outputs to improve its products. Personal Gemini sends curriculum, paper settings and generated questions for checking.</p>
         <GeminiCredentialForm />
       </article>
     </main>

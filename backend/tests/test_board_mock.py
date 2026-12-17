@@ -11,7 +11,9 @@ from unittest.mock import patch
 from backend.app.board_profiles import CHAPTERS, UNITS, profile, slots, chapter_number
 from backend.app.board_mock import validate_question, sources, generate_board_mock, selected_response
 from backend.app.llm_router import ProviderOutputLimit
-from backend.app.study import student_paper
+from backend.app.database import Database
+from backend.app.study import student_paper, _save_paper
+from backend.app.study_quota import reserve_generation
 from backend.app.schemas import StudyPaperRequest
 
 
@@ -22,7 +24,7 @@ def fixture_question(slot):
     if slot["type"] in ("mcq", "assertion-reason"):
         question.update(options=["A", "B", "C", "D"], correct_option=0)
     if slot["type"] == "assertion-reason":
-        question.update(assertion="Test assertion", reason="Test reason")
+        question.update(assertion=f"Test assertion {slot['id']}", reason="Test reason")
     if slot["choice"]:
         question["alternative"] = body(f"Test OR {slot['id']}", slot["marks"])
     if slot["part_marks"]:
@@ -92,7 +94,7 @@ class BoardAssemblyTests(unittest.IsolatedAsyncioTestCase):
                     for i, chapter in enumerate(CHAPTERS[grade], 1):
                         writer.writerow({"Class": grade, "Board": "CBSE", "Subject": "Mathematics", "Chapter": f"Chapter {i}", "File_Data": f"{i}.1 Introduction " + chapter * 100})
                 class FixtureRouter:
-                    settings = SimpleNamespace(study_curriculum_csv_path=path)
+                    settings = SimpleNamespace(study_curriculum_csv_path=path, study_generation_cache_hours=24)
                     calls = 0
                     group_sizes = []
                     rejected_id = None
@@ -127,7 +129,29 @@ class BoardAssemblyTests(unittest.IsolatedAsyncioTestCase):
                 with path.open(encoding="utf-8") as source_file:
                     rows = tuple(csv.DictReader(source_file))
                 with patch("backend.app.board_mock._read_rows", return_value=rows):
-                    paper = await generate_board_mock(router, StudyPaperRequest(user_id="test", grade=grade, subject="Mathematics", mode="board-mock"))
+                    db = Database(Path(temp) / "test.sqlite")
+                    db.initialize()
+                    request = StudyPaperRequest(user_id="test", grade=grade, subject="Mathematics", mode="board-mock")
+                    previous_id = reserve_generation(db, request, queued=False)
+                    paper = await generate_board_mock(router, request, database=db, job_id=previous_id)
+                    with patch.object(router, "generate_json", side_effect=AssertionError("unexpected provider call")):
+                        reused = await generate_board_mock(router, request, database=db, job_id=previous_id)
+                    self.assertEqual(reused["questions"], paper["questions"])
+                    self.assertEqual(reused["reused_questions"], 38)
+                    self.assertEqual(reused["generation_metrics"]["provider_calls"], 0)
+                    _save_paper(db, request, paper, "fixture", generation_source="fresh", job_id=previous_id,
+                                board_checkpoint=paper.pop("_checkpoint_key"))
+                    with db.connect() as conn:
+                        checkpoint = json.loads(conn.execute("SELECT paper_json FROM generated_paper_cache").fetchone()["paper_json"])
+                    self.assertTrue(checkpoint["complete"])
+                    self.assertEqual(set(checkpoint["questions"][0]), {"id", "text"})
+                    with patch.object(router, "generate_json", side_effect=RuntimeError("fresh writing requested")) as writer:
+                        with self.assertRaisesRegex(RuntimeError, "fresh writing requested"):
+                            await generate_board_mock(router, request, database=db, job_id="new-job")
+                        prompt = json.loads(writer.call_args.kwargs["prompt"])
+                        self.assertEqual(len(prompt["slots"]), 25)
+                        self.assertIn("Q1", prompt["previous_edition_to_vary"])
+
                 self.assertEqual(len(paper["questions"]), 38)
                 self.assertEqual(paper["generation_metrics"]["verified_questions"], 38)
                 self.assertLessEqual(router.calls, 8 if grade == "10" else 7)

@@ -1,5 +1,16 @@
 # Full-paper generation — 28 October 2026
 
+## Fresh board mocks - 17 December 2026
+
+The current board path generates Q1-25 together and Q26-38 together, then asks for a separate solve/check verdict on every question. Payload splits, provider failures and targeted repairs all spend the same five-attempt job budget. A worker restart retains the spend counter in the queued-paper record. Practice retains its earlier limits. The sections below record the older pipeline.
+
+A successful paper stays in its owner's library. A subsequent new job writes fresh questions and can use the previous edition's question stems to vary the assessment. Only the same job or an explicitly retried failed brief restores board checkpoints, scoped to owner, sources, profile and personal credential context.
+
+With real providers, a fresh local SQLite ledger, empty cache, and mock fallback disabled, Gemini 3.1 Flash-Lite completed Class 10 in 195 seconds and Class 12 in 61 seconds. Both used three outbound calls and saved 38 verified questions for 80 marks. A follow-up Class 10 request took 43 seconds including one repair (four calls); the owner readback contained all 38 questions and another owner could not read it. Model verification is distinct from educator review.
+
+Set board-only settings on the API host: `BOARD_LLM_TIMEOUT_SECONDS=180`, `BOARD_GEMINI_MODEL=gemini-3.1-flash-lite` and, when using NVIDIA, `BOARD_NVIDIA_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b`. Model overrides select a model only for an already enabled provider. Empty overrides inherit its ordinary model. Pilot eligibility rules in STUDY_PERSONAL_GEMINI.md still apply. No database migration or new hosted service is required. Restart the backend to load settings. Hosted account quotas, cold starts and deployment are separate checks.
+
+
 ## Board launch checks — 28 November 2026
 
 Use the Class 10 Mathematics Standard and Class 12 Mathematics links from Study. Submit one full mock per account, reload the private status URL, and confirm the study desk can open a pending job. Verify that each ready paper has 38 questions, 80 marks, 180 minutes and a complete solve/check result. Ask an educator to check actual answers and marking before promoting the board workflow. A fixture completion verifies software behavior only. Free-provider rate limits, the site's call allowance, and host cold starts still affect capacity.

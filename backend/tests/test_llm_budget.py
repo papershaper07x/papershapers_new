@@ -42,6 +42,19 @@ class LLMBudgetTests(unittest.TestCase):
             reserve_provider_call(restarted, 1, 2, datetime(2026, 10, 13, tzinfo=UTC))
         reserve_provider_call(restarted, 1, 2, datetime(2026, 11, 1, tzinfo=UTC))
 
+    def test_restarted_board_job_keeps_its_cap_and_rolls_back_site_reservation(self):
+        from backend.app.schemas import StudyPaperRequest
+        from backend.app.study_quota import reserve_generation
+        job_id = reserve_generation(self.db, StudyPaperRequest(user_id="test", grade="10", subject="Mathematics"), queued=False)
+        for used in range(1, 6):
+            self.assertEqual(reserve_provider_call(Database(self.db.path), 10, 10, self.now,
+                job_id=job_id, claim="direct-running", paper_limit=5), used)
+        with self.assertRaises(BudgetExhaustedError) as failure:
+            reserve_provider_call(self.db, 10, 10, self.now, job_id=job_id, claim="direct-running", paper_limit=5)
+        self.assertEqual(failure.exception.scope, "paper")
+        with self.db.connect() as db:
+            self.assertEqual(db.execute("SELECT daily_calls FROM llm_call_budget").fetchone()["daily_calls"], 5)
+
     def test_zero_budget_blocks_first_call(self):
         with self.assertRaises(BudgetExhaustedError):
             reserve_provider_call(self.db, 0, 100, self.now)

@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 
 from .database import Database
@@ -9,7 +10,7 @@ class BudgetExhaustedError(RuntimeError):
         self.scope = scope
 
 
-def reserve_provider_call(database: Database, daily_limit: int, monthly_limit: int, now: datetime | None = None) -> None:
+def reserve_provider_call(database: Database, daily_limit: int, monthly_limit: int, now: datetime | None = None, *, job_id: str | None = None, claim: str | None = None, paper_limit: int = 0) -> int:
     """Reserve before network I/O, counting failures; one atomic row across workers."""
     if daily_limit <= 0 or monthly_limit <= 0:
         raise BudgetExhaustedError("AI calls are paused by the operator.")
@@ -27,3 +28,20 @@ def reserve_provider_call(database: Database, daily_limit: int, monthly_limit: i
             RETURNING id""", (day, month, daily_limit, monthly_limit)).fetchone()
         if row is None:
             raise BudgetExhaustedError("The site's AI allowance is exhausted. Please try again after the next allowance reset.")
+
+        used = 0
+        if job_id:
+            # The ledger update above serialises reservations. Roll it back
+            # together with the job reservation if the lease or cap fails.
+            job = db.execute("SELECT paper_json FROM generated_papers WHERE id = ? AND status = ?", (job_id, claim)).fetchone()
+            if not job:
+                raise BudgetExhaustedError("This generation reservation has expired.", scope="paper")
+            metadata = json.loads(job["paper_json"])
+            used = metadata.get("outbound_calls", 0) + 1
+            if used > paper_limit:
+                raise BudgetExhaustedError("The board paper reached its outbound call limit.", scope="paper")
+            metadata["outbound_calls"] = used
+            updated = db.execute("UPDATE generated_papers SET paper_json = ? WHERE id = ? AND status = ?", (json.dumps(metadata), job_id, claim))
+            if updated.rowcount != 1:
+                raise BudgetExhaustedError("This generation reservation has expired.", scope="paper")
+        return used

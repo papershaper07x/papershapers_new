@@ -174,3 +174,7 @@ Full practice jobs have an 11-minute execution limit and 12-minute crash lease; 
 For local testing against Neon, web authentication and API-generated papers must use the same database through separate restricted roles; their local service secrets must match. Existing account and paper data stays in that database. A successful generation check uses a clearly named temporary verification account, removed with its dependent records after validation; provider-call accounting is retained.
 
 Validated question batches are checkpointed in the existing identity-free generation cache. A failed request can reuse a validated prefix for the same brief and chapter order; partial questions never appear in the library as a completed paper. The reader discloses resumed questions. Completed-paper checkpoints are marked consumed so a new normal request can generate fresh questions.
+
+## 17 December 2026 — Free board revision
+
+Class 10 and 12 Maths starters now link to a public /revision page with a fixed 23-question, 80-mark revision paper and answer key. The independent format differs from the 38-question generated mock. Personal Gemini is opt-in for both board mocks and chapter practice when configured. Each new board mock after a completed one requests fresh questions. A matching retry can recover a student’s unfinished work. The normal path is two writing calls and a solve/check; five outbound calls per job is the hard limit.

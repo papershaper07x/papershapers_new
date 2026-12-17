@@ -1,5 +1,10 @@
 # Changelog
 
+## 17 December 2026 — Free board revision
+
+Added instant 80-mark Maths revision papers for Classes 10 and 12. Custom board mocks generate a fresh edition in two writing batches plus verification, with a five-call ceiling, failed-job recovery and optional personal Gemini for eligible deployments.
+
+
 ## 2026-11-29
 
 - Recorded the post-quota recovery review, regression checks and alternatives for unattended Study queue recovery.

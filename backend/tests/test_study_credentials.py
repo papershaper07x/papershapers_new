@@ -15,7 +15,7 @@ from backend.app.database import Database
 from backend.app.llm_router import LLMRouter
 from backend.app.schemas import StudyPaperRequest
 from backend.app.study_credentials import PersonalGeminiError, credential_version, load_credential, save_credential
-from backend.app.study_jobs import job_status, run_next
+from backend.app.study_jobs import enqueue, job_status, run_next
 from backend.app.study_quota import reserve_generation
 
 
@@ -28,6 +28,22 @@ class StudyCredentialTests(unittest.IsolatedAsyncioTestCase):
             study_credential_keys=(base64.b64encode(b"a" * 32).decode(),), shared_secret="test-service",
             provider_order=("gemini", "groq"), gemini_api_keys=("operator-key",), allow_mock_fallback=True, llm_enabled=True)
         self.key = "synthetic-credential-do-not-echo"
+
+    async def test_personal_board_submission_uses_only_the_selected_credential(self):
+        save_credential(self.db, self.settings, "alice", self.key)
+        request = StudyPaperRequest(user_id="alice", grade="10", mode="board-mock", subject="Mathematics")
+        router = LLMRouter(self.settings)
+        with patch("backend.app.board_mock.sources", return_value={}):
+            job = enqueue(self.db, router, request, personal_gemini=True)
+        async def inspect_route(database, selected, brief, *, job_id):
+            self.assertEqual(job_id, job["id"])
+            self.assertEqual(brief.paper_size, "full")
+            self.assertEqual(selected.settings.provider_order, ("gemini",))
+            self.assertEqual(selected.personal_gemini_key(), self.key)
+        with patch("backend.app.study_jobs.generate_paper", side_effect=inspect_route) as generate:
+            await run_next(self.db, router)
+            generate.assert_awaited_once()
+        self.assertNotEqual(job_status(self.db, job["id"], "alice")["status"], "failed")
 
     def test_encrypted_storage_survives_reopen_and_is_bound_to_owner(self):
         save_credential(self.db, self.settings, "alice", self.key)

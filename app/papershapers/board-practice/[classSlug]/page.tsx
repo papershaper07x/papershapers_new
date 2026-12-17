@@ -49,6 +49,7 @@ export default async function BoardPracticePage({ params }: { params: Promise<{ 
       <p className="kicker">Free board preparation · CBSE 2026–27</p>
       <h1>{title}</h1>
       <p>Try these three original Paper Shapers questions on paper. Open each worked solution when you’re ready to check your answer.</p>
+      <p><Link className="button button--accent" href={`/papershapers/board-practice/${classSlug}/revision`}>Start a full 80-mark revision paper</Link></p>
       <ol className="faq-list">{questions.map(({ topic, prompt, explanation }) => <li key={topic}>
         <h2>{topic}</h2><p>{prompt}</p><details><summary>Show worked solution</summary><p>{explanation}</p></details>
       </li>)}</ol>

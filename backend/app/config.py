@@ -52,6 +52,9 @@ class Settings:
     llm_daily_call_limit: int = 100
     llm_monthly_call_limit: int = 1000
     llm_enabled: bool = True
+    board_timeout_seconds: float = 180.0
+    board_gemini_model: str = ""
+    board_nvidia_model: str = ""
     groq_min_interval_seconds: float = 60.0
     gemini_thinking_budget: int = 1024
     openrouter_api_keys: tuple[str, ...] = ()
@@ -90,6 +93,9 @@ class Settings:
             llm_daily_call_limit=int(os.getenv("LLM_DAILY_CALL_LIMIT", "100")),
             llm_monthly_call_limit=int(os.getenv("LLM_MONTHLY_CALL_LIMIT", "1000")),
             llm_enabled=os.getenv("LLM_ENABLED", "true").lower() == "true",
+            board_timeout_seconds=max(1, min(300, float(os.getenv("BOARD_LLM_TIMEOUT_SECONDS", "180")))),
+            board_gemini_model=os.getenv("BOARD_GEMINI_MODEL", "").strip(),
+            board_nvidia_model=os.getenv("BOARD_NVIDIA_MODEL", "").strip(),
             groq_min_interval_seconds=max(0, min(120, float(os.getenv("GROQ_MIN_INTERVAL_SECONDS", "60")))),
             gemini_thinking_budget=max(0, min(4096, int(os.getenv("GEMINI_THINKING_BUDGET", "1024")))),
             openrouter_api_keys=_split(os.getenv("OPENROUTER_API_KEYS") or os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENROUTER_KEY", "")),

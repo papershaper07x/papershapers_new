@@ -47,7 +47,7 @@ def enqueue(database: Database, router: LLMRouter, request: StudyPaperRequest, *
     if personal_gemini:
         if not router.settings.study_personal_gemini_enabled:
             raise PersonalGeminiError("Personal Gemini generation is unavailable.")
-        if request.mode != "practice" or request.focus not in {"Quick check", "Exam practice", "Weak spots"}:
+        if request.mode == "practice" and request.focus not in {"Quick check", "Exam practice", "Weak spots"}:
             raise PersonalGeminiError("Use a standard chapter-practice goal with your personal Gemini key.")
         version = credential_version(database, request.user_id)
         if not version:
@@ -82,7 +82,7 @@ def recent_jobs(database: Database, user_id: str) -> list[dict]:
 
 def job_status(database: Database, job_id: str, user_id: str) -> dict | None:
     with database.connect() as db:
-        row = db.execute("SELECT status, paper_json FROM generated_papers WHERE id = ? AND user_id = ?", (job_id, user_id)).fetchone()
+        row = db.execute("SELECT status, CASE WHEN status <> 'generated' THEN paper_json END AS paper_json FROM generated_papers WHERE id = ? AND user_id = ?", (job_id, user_id)).fetchone()
     if not row:
         return None
     state = row["status"]

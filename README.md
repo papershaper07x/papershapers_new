@@ -18,7 +18,7 @@ For rollout readiness, environment settings and verification evidence, see the [
 
 Signed-in planner visits can start a brief backend readiness request between 8 a.m. and 9 p.m. India time. Ordinary planner use works at night. See [free-host activity and recovery](docs/RESOURCE_PLAN.md).
 
-Full-paper status now opens at a private URL and can be found again from the study desk. Start a Class 10/12 board promotion only after the configured provider completes both full Maths mock profiles and an educator checks the output. See [the full-paper release checklist](docs/FULL_PAPER_GENERATION.md).
+Full-paper status now opens at a private URL and can be found again from the study desk. Empty-cache local worker runs completed both full Maths mocks with three live model calls each. Verify the deployed provider and educator review before promoting either grade. See [the full-paper release checklist](docs/FULL_PAPER_GENERATION.md).
 
 The [personal Gemini pilot](docs/STUDY_PERSONAL_GEMINI.md) ships disabled. The runbook covers deployment eligibility, the optional database migration and grants, and how to evaluate a new Gemini model before using it for papers.
 
