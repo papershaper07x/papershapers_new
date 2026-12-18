@@ -178,3 +178,8 @@ Validated question batches are checkpointed in the existing identity-free genera
 ## 17 December 2026 — Free board revision
 
 Class 10 and 12 Maths starters now link to a public /revision page with a fixed 23-question, 80-mark revision paper and answer key. The independent format differs from the 38-question generated mock. Personal Gemini is opt-in for both board mocks and chapter practice when configured. Each new board mock after a completed one requests fresh questions. A matching retry can recover a student’s unfinished work. The normal path is two writing calls and a solve/check; five outbound calls per job is the hard limit.
+
+
+Study home prioritises paper creation, board preparation and a short getting-started guide. Secondary links are grouped under Explore. The planner explains how to follow a paper after submission.
+
+Personal Gemini key settings provide setup steps and ask the account holder to confirm they are 18 or older before saving or replacing a key. Provider eligibility and deployment flags remain separate.

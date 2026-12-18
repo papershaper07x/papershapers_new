@@ -16,6 +16,7 @@ export function GeminiCredentialForm() {
   const input = useRef<HTMLInputElement>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -36,7 +37,7 @@ export function GeminiCredentialForm() {
       const init: RequestInit = { method, cache: "no-store" };
       if (method === "PUT") {
         init.headers = { "Content-Type": "application/json" };
-        init.body = JSON.stringify({ key });
+        init.body = JSON.stringify({ key, adultConfirmed });
       }
       setConnected(await readStatus(await fetch(endpoint, init)));
       setMessage(method === "PUT" ? "Key saved. Google checks it when you generate a paper." : "Key removed from Paper Shapers. You can revoke it in Google AI Studio.");
@@ -58,6 +59,7 @@ export function GeminiCredentialForm() {
       <form method="post" onSubmit={save} className="study-credential-form">
         <label htmlFor="gemini-key">{connected ? "Replacement Gemini API key" : "Gemini API key"}</label>
         <input id="gemini-key" type="password" autoComplete="off" spellCheck={false} required minLength={20} maxLength={256} pattern="[A-Za-z0-9_\-]{20,256}" ref={input} disabled={busy} />
+        <label className="study-credential-confirm"><input type="checkbox" required checked={adultConfirmed} onChange={(event) => setAdultConfirmed(event.target.checked)} disabled={busy} /> <span>I confirm I am 18 or older and have reviewed Google’s Gemini API terms.</span></label>
         <div>
           <button className="button button--accent" disabled={busy} type="submit">{connected ? "Replace key" : "Save key"}</button>
           {connected && <button className="button" disabled={busy} type="button" onClick={() => void changeKey("DELETE")}>Remove key</button>}

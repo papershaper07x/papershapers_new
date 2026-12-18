@@ -334,3 +334,8 @@ Meaningful repository changes are recorded here so the implementation, product n
 - Removed Netlify configuration and legacy build-triggered schema/grant mutations; retained read-only Vercel preflight.
 - Replaced the legacy host regression check with a Vercel deployment contract check.
 - Expanded Vercel setup with console settings, scoped secrets, separate migrations, preview/OAuth setup, three-domain cutover, DNS/registrar retirement, troubleshooting and Vercel rollback; corrected active deployment, billing, database and mobile docs. No hosted site, DNS or subscription was changed.
+
+
+Improved the home and Study journeys with clearer destinations, simpler navigation and paper-creation guidance.
+
+- Added adult confirmation and setup guidance to personal Gemini key settings.

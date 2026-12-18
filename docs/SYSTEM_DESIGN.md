@@ -398,3 +398,5 @@ Case-study slots now include mandatory per-question JSON shapes with three subpa
 ## 17 December 2026 — Free board revision
 
 Public Maths revision papers are prerendered from portal-owned content. They require no account, worker, database, model call or browser fetch. Board mocks write two groups (Q1–25 and Q26–38), pool missing slots for repair, and solve/check before publishing. The server charges each outbound attempt to the job and site ledger in one transaction; the five-call job ceiling survives worker restarts. A retry may restore validated work from the same owner’s failed brief. After a successful job, the next request asks for newly written questions and uses prior prompts as variation guidance. Personal board checkpoints are namespaced by credential version. Existing account, site and per-paper limits still apply.
+
+Personal Gemini credential writes through the web adapter require an explicit adult confirmation for each save or replacement. This self-attestation is not stored and does not verify age or establish provider eligibility. Credential deletion remains available without it.

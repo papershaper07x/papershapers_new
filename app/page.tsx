@@ -42,13 +42,13 @@ export default async function Home() {
       <section className="home-hero page-shell">
         <div className="hero-copy">
           <p className="kicker"><span>Independent studio</span> · Built in India</p>
-          <h1>Two ideas.<br /><em>One useful</em> internet.</h1>
+          <h1>What would you like<br /><em>to do today?</em></h1>
           <p className="hero-lede">
             Create CBSE chapter-wise practice papers for Classes 1–12 in our AI Study Lab, with formative AI feedback and teacher Live Rooms. Or explore Nearby for local events, classes, offers and community notices.
           </p>
           <div className="hero-actions">
-            <a className="button button--dark" href="#ideas">Meet the ideas <span>↓</span></a>
-            <a className="text-link" href="#principles">Why we’re building this <span>↗</span></a>
+            <a className="button button--dark" href={siteHref("/papershapers")}>Study and make papers →</a>
+            <a className="button" href={siteHref("/noticeboard")}>Explore nearby →</a>
           </div>
         </div>
         <div className="hero-poster" aria-label="Two product portals: learn and discover">

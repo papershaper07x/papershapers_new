@@ -32,7 +32,18 @@ export function SiteHeader({ portal, user }: { portal?: Portal; user?: { name: s
           if ((event.target as HTMLElement).closest("a")) setOpen(false);
         }} onKeyDown={(event) => { if (event.key === "Escape") { setOpen(false); event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(".menu-button")?.focus(); } }}>
           {portal === "study" && <StudyFinder key={pathname} />}
-          {portal === "study" && <><Link prefetch={false} href={siteHref('/papershapers/tests/new')} aria-current={pathname === "/papershapers/tests/new" || pathname.startsWith("/papershapers/tests/new/") ? "page" : undefined}>Create a paper</Link><Link prefetch={false} href={siteHref('/syllabus')} aria-current={pathname === "/syllabus" || pathname.startsWith("/syllabus/") ? "page" : undefined}>Curriculum</Link><Link prefetch={false} href={siteHref('/papershapers/how-it-works')} aria-current={pathname === "/papershapers/how-it-works" || pathname.startsWith("/papershapers/how-it-works/") ? "page" : undefined}>How it works</Link><Link prefetch={false} href={siteHref('/papershapers/study-guide')} aria-current={pathname === "/papershapers/study-guide" || pathname.startsWith("/papershapers/study-guide/") ? "page" : undefined}>Study guide</Link><Link prefetch={false} href={siteHref('/papershapers/membership')} aria-current={pathname === "/papershapers/membership" || pathname.startsWith("/papershapers/membership/") ? "page" : undefined}>Free & Study Plus</Link><Link prefetch={false} href={siteHref('/papershapers/for-teachers')} aria-current={pathname === "/papershapers/for-teachers" || pathname.startsWith("/papershapers/for-teachers/") ? "page" : undefined}>For teachers</Link><Link prefetch={false} href={siteHref('/papershapers/contact')} aria-current={pathname === "/papershapers/contact" || pathname.startsWith("/papershapers/contact/") ? "page" : undefined}>Contact</Link></>}
+          {portal === "study" && <>
+            <Link prefetch={false} href={siteHref('/papershapers')} aria-current={pathname === "/papershapers" ? "page" : undefined}>Study home</Link>
+            <Link prefetch={false} href={siteHref('/papershapers/tests/new')} aria-current={pathname.startsWith("/papershapers/tests/new") ? "page" : undefined}>Create a paper</Link>
+            <Link prefetch={false} href={siteHref('/papershapers/study-guide')} aria-current={pathname.startsWith("/papershapers/study-guide") ? "page" : undefined}>Help</Link>
+            <details className="study-nav-more"><summary>Explore</summary><div>
+              <Link prefetch={false} href={siteHref('/syllabus')}>Curriculum</Link>
+              <Link prefetch={false} href={siteHref('/papershapers/how-it-works')}>How it works</Link>
+              <Link prefetch={false} href={siteHref('/papershapers/membership')}>Free &amp; Study Plus</Link>
+              <Link prefetch={false} href={siteHref('/papershapers/for-teachers')}>For teachers</Link>
+              <Link prefetch={false} href={siteHref('/papershapers/contact')}>Contact</Link>
+            </div></details>
+          </>}
           {portal === "marketplace" && <><Link prefetch={false} href={siteHref('/noticeboard#board')}>Explore nearby</Link><Link prefetch={false} href={siteHref('/noticeboard#principles')}>How it works</Link><Link prefetch={false} href={siteHref('/noticeboard/post')}>Post a notice</Link></>}
           {!portal && <Link prefetch={false} href="/#ideas">The products</Link>}
           {!portal && <><a className="portal-switch" href={portalUrls.study}>Study</a><a className="portal-switch" href={portalUrls.marketplace}>Nearby</a></>}

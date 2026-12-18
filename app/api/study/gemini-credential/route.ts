@@ -27,11 +27,15 @@ async function handle(request: Request) {
   let body: string | undefined;
   if (request.method === "PUT") {
     let key: unknown;
+    let adultConfirmed: unknown;
     try {
-      key = JSON.parse(await readBoundedText(request, 512))?.key;
+      const payload = JSON.parse(await readBoundedText(request, 512));
+      key = payload?.key;
+      adultConfirmed = payload?.adultConfirmed;
     } catch (error) {
       if (error instanceof BodyTooLargeError) return reply({ error: "The key request is too large." }, 413);
     }
+    if (adultConfirmed !== true) return reply({ error: "Confirm that you are 18 or older to save a key." }, 422);
     if (typeof key !== "string" || !/^[A-Za-z0-9_-]{20,256}$/.test(key)) return reply({ error: "Enter a valid Gemini API key." }, 422);
     body = JSON.stringify({ key });
   }

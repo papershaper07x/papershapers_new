@@ -143,3 +143,6 @@ The [SEO implementation runbook](docs/SEO_IMPLEMENTATION.md) covers public redir
 | docs/production                  | Current launch, promotion, monetisation and growth instructions   |
 
 Additional references: [system design](docs/SYSTEM_DESIGN.md), [resource bounds](docs/RESOURCE_PLAN.md), [database](database/README.md), [Study](app/papershapers/README.md), [Nearby](app/noticeboard/README.md), [billing](docs/PAYMENT_ACTIVATION.md), [observability](docs/OBSERVABILITY.md), and [Vercel deployment](docs/production/02-vercel/README.md).
+
+
+The home page now directs visitors to Study or Nearby immediately. Study highlights chapter practice, board preparation, and the steps from choosing a paper to opening it.

@@ -32,3 +32,6 @@
 .study-personal-gemini label{display:flex;align-items:center;gap:.55rem;margin-bottom:.5rem;min-height:44px;}
 @media(max-width:600px){.paper-section-index{grid-template-columns:repeat(3,minmax(0,1fr));}.paper-coverage li{font-size:.85rem;}.generation-status{padding:1rem;}}
 @media print{body:has(.paper-reader){background:#fff!important;}.study-route:has(.paper-reader){min-height:0;}.board-paper .paper-question{padding-block:.9rem;}.board-paper .paper-question__number,.board-paper .paper-question__meta strong{top:1rem;}.exam-paper-end{margin-top:1rem;padding-top:.5rem;break-before:avoid;}.paper-section-index,.paper-coverage,.generation-status,.measurement-preferences{display:none!important;}.paper-question pre{white-space:pre-wrap;overflow:visible;font-size:9pt;}.paper-question .katex-display{overflow:visible;}.exam-section{break-after:avoid;}.exam-part{break-inside:avoid;}.paper-question{orphans:3;widows:3;}}
+
+.study-credential-form .study-credential-confirm { display:flex; align-items:flex-start; gap:.65rem; line-height:1.5; }
+.study-credential-form .study-credential-confirm input { width:1.2rem; min-height:1.2rem; margin-top:.2rem; flex:none; }

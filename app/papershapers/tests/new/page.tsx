@@ -13,7 +13,7 @@ export default async function NewTestPage({ searchParams }: { searchParams: Prom
   }
   return <>
     <SiteHeader portal="study" user={user} />
-    <div className="page-shell study-plan-note"><p>Free practice or optional priority access. <a className="text-link" href="/papershapers#plans">Compare generation limits and Study Plus →</a></p></div>
+    <div className="page-shell study-plan-note"><p>Choose your class and subject, then select chapters and a paper length. After you submit, open the status page to follow your paper. <a className="text-link" href="/papershapers/how-it-works">Need help? →</a></p></div>
     <TestPlanner personalGeminiAvailable={process.env.STUDY_PERSONAL_GEMINI_ENABLED === "true"} />
   </>;
 }

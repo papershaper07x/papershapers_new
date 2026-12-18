@@ -31,46 +31,26 @@ export default async function StudyLab() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <SiteHeader portal="study" user={user} />
 
-      <section className="portal-hero page-shell">
-        <div>
-          <p className="kicker" style={{ color: "var(--yellow, #efbd55)" }}><span>01</span> STUDY LAB · CBSE 1–12</p>
-          <h1>Practise your chapters.<br /><em>Understand your mistakes.</em></h1>
-          <p className="hero-lede">
-            Choose your class, subject, and chapters. Create a focused practice paper, attempt it online, and review question-level feedback. Teachers can bring a group into a Live Room.
-          </p>
-          <div className="hero-actions">
-            <a
-              className="button button--dark"
-              href={user ? "/papershapers/dashboard" : "/auth?next=%2Fpapershapers%2Fdashboard"}
-              style={{ fontWeight: 800 }}
-            >
-              {user ? "Open your study desk" : "Start practising"} →
-            </a>
-            <a className="text-link" href="#board-prep">Class 10 or 12 board prep ↓</a>
-            <a className="text-link" href="#builder">Choose your chapters ↓</a>
-            <a className="text-link" href="#plans">Free & Study Plus →</a>
-          </div>
+      <section className="study-welcome page-shell">
+        <div className="study-welcome__intro">
+          <p className="kicker">Paper Shapers Study · CBSE Classes 1–12</p>
+          <h1>A little practice.<br /><em>A lot more confidence.</em></h1>
+          <p>Choose what you’re learning, create a paper and take it at your own pace. Your study desk keeps your papers together.</p>
+          <a className="button button--dark" href="/papershapers/tests/new">Create a practice paper →</a>
+          <a className="study-welcome__help" href="/papershapers/how-it-works">First time here? See how it works →</a>
         </div>
-
-        <div className="study-sheet" aria-label="Sample mathematics question paper">
-          <div className="sheet-meta">
-            <span>ILLUSTRATIVE PRACTICE QUESTIONS</span>
-            <span>CLASS 10 · MATHEMATICS</span>
-          </div>
-          <h2>Quadratic Equations</h2>
-          <p>Targeted Chapter Prep · Class 10</p>
-          <div className="sheet-question">
-            <b>01</b>
-            <span>Find the roots of x² − 7x + 12 = 0 using factorization.</span>
-            <i>3 marks</i>
-          </div>
-          <div className="sheet-question">
-            <b>02</b>
-            <span>If α and β are the roots of 2x² + 5x − 3, calculate the value of α + β.</span>
-            <i>2 marks</i>
-          </div>
-          <div className="sheet-scribble">Formative feedback after submission →</div>
+        <div className="study-welcome__paths" aria-label="Choose your study path">
+          <a href="/papershapers/tests/new"><span>For any class</span><strong>Practise your chapters</strong><p>Choose a subject and the chapters you want to revise.</p><b>Start chapter practice →</b></a>
+          <a href="#board-prep"><span>Class 10 &amp; 12 Maths</span><strong>Get ready for boards</strong><p>Create a full-syllabus mock or open a revision paper.</p><b>Explore board prep →</b></a>
         </div>
+      </section>
+      <section className="study-next page-shell" aria-labelledby="study-next-title">
+        <div><p className="kicker">Getting started</p><h2 id="study-next-title">Your paper in three steps.</h2></div>
+        <ol>
+          <li><strong>Choose</strong><span>Pick your class, subject, chapters and paper length.</span></li>
+          <li><strong>Create</strong><span>Sign in and send your request. Follow its progress on the status page.</span></li>
+          <li><strong>Practise</strong><span>Open your paper from your study desk. Attempt it or print it.</span></li>
+        </ol>
       </section>
 
       <BoardPrep />
