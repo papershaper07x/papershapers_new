@@ -1,5 +1,7 @@
 # Study Lab portal
 
+The study guide links to CBSE’s official previous-question-paper archive and distinguishes those papers from independent practice; archive availability varies by year and subject.
+
 SEO: public Study information/journal pages declare their preferred subdomain canonical and page-specific social metadata. Shared navigation sends curriculum traffic to its root-domain home. Source-derived chapter headings sort numerically while legacy saved briefs retain matching context. Discovery falls back to a bundled class/subject snapshot during backend outages. See the [SEO runbook](../../docs/SEO_IMPLEMENTATION.md) for refresh, verification and Search Console steps.
 
 Performance: Study navigation streams a lightweight loading message, and shared navigation/search links do not eagerly fetch unrelated pages. Session reads deduplicate within one server render. The public chapter catalogue is cached on the web server for up to one hour; backend validation remains authoritative when generating a paper. Journal reads initialise editorial guides independently of account/session checks. Generation and feedback retain their server-enforced quotas; a `429` response is a limit response, not a loading failure. Free backend cold starts can still delay uncached backend requests.

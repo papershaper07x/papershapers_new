@@ -51,6 +51,8 @@ test("cold sitemap fallback keeps curriculum discovery and excludes private/exam
     const { default: sitemap } = await import("../app/sitemap");
     const entries = await sitemap();
     assert.ok(entries.some(entry => entry.url === "https://papershapers.in/syllabus/class-10/science"));
+    assert.ok(entries.some(entry => entry.url === "https://papershapers.in/play/index.html"));
+    assert.ok(entries.some(entry => entry.url === "https://papershapers.in/play/brain/index.html"));
     assert.ok(entries.some(entry => entry.url === "https://study.papershapers.in/papershapers/study-guide"));
     assert.equal(entries.filter(entry => /\/board-practice\/class-(?:10|12)$/.test(entry.url)).length, 2);
     assert.ok(entries.some(entry => entry.url === "https://marketplace.papershapers.in/noticeboard/guides"));

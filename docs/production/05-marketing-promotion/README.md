@@ -1,5 +1,7 @@
 # Marketing and promotion
 
+See the [founder growth and expansion plan](FOUNDER_GROWTH_PLAN.md) for a 30-day pilot, search checklist, paused ad draft, funding leads and outreach templates.
+
 ## Class 10/12 discovery experiment — 28 November 2026
 
 The current window is credible because CBSE published the 2027 date sheet and the 2026–27 sample-paper series. ExamBee highlights chapter selection, answer keys, PDF/Word and editing. TestMacher leads with no-login chapter questions. Treat these pages as competitor positioning rather than evidence of traffic, accuracy or market share. Paper Shapers can offer a fast, openly shareable Maths starter, show a worked method, and then lead into a private attempt only when the student wants a full paper. Sources: [CBSE date sheet and circulars](https://www.cbse.gov.in/cbsenew/examination_Circular.html), [CBSE Academic sample papers](https://cbseacademic.nic.in/index.html), [ExamBee](https://www.exambee.org/boards/cbse), [TestMacher](https://testmacher.com/cbse/).

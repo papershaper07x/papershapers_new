@@ -32,3 +32,5 @@ Open `/coconut/` to fall from a palm, roll over the beach and steer through the 
 The Brain Games section at `/brain/index.html` contains 2048, Sudoku, memory pairs, Lights Out, Minesweeper, tic-tac-toe, Connect Four, a sliding puzzle, number hunt and word scramble. They run in the browser without an account, server calls or added dependencies. 2048 supports keyboard, swipe and on-screen controls; Sudoku accepts keyboard or mobile numeric input; all games have touch controls and a new-game action. Puzzle progress is not saved. Run `node --test play/brain/core.test.mjs` for core logic checks.
 
 The Next.js `predev` and `prebuild` scripts copy browser assets from this folder to generated `public/play/`; the integrated entry URL is `/play/index.html`. That generated directory is ignored by Git. The source folder can still be served independently as described above. 3D experiences require WebGL and the pinned CDN module; brain games do not.
+
+The Play home and Brain Games collection have descriptive metadata, canonical URLs and entries in the Home sitemap. This helps discovery but does not guarantee indexing or ranking.

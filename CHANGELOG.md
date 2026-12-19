@@ -1,5 +1,7 @@
 # Changelog
 
+- Added search metadata and sitemap discovery for Play and Brain Games, and linked the Study guide to CBSE’s official past-paper archive.
+
 - Added ten browser-only Brain Games and integrated the Play collection into the main site build and home page.
 
 - Expanded the Play pencil and photograph scenes, removed the choice-based story board, and added a playable coconut journey.
