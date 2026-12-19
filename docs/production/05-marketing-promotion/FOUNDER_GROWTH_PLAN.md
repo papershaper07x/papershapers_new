@@ -46,7 +46,8 @@ NTA announced public availability of [JEE Main 2026 Session 2 papers](https://nt
 ## Who to approach
 
 - **Teachers, tutors, librarians and community education volunteers:** ask first for feedback and introductions to a small adult-led pilot.
-- **Teach For India InnovatED:** its [FAQ](https://www.teachforindia.org/innovated-faq) describes eligible nonprofit, for-profit and hybrid organisations after at least one pilot, focused on educational equity. Check current dates and fit.
+- **Teach For India InnovatED:** its [FAQ](https://www.teachforindia.org/innovated-faq) says the entrepreneur must be a Teach For India fellowship or staff alumnus, work full-time on educational inequity and have completed at least one pilot. It considers eligible nonprofit, for-profit and hybrid organisations. Check founder eligibility and current dates before applying.
+- **UnLtd India:** its [February 2027 cohort](https://unltdindia.org/february-2027-cohort-social-enterprise/) included education founders but closed on 8 November 2026. Watch for a future cohort and check its eligibility; do not assume applications are open.
 - **NewLearning Foundation:** its [site](https://www.newlearningfoundation.com/) invites education ventures and nonprofits to contact it. Check fit and its current process; no relationship is implied.
 - **Startup India Seed Fund Scheme:** the [official FAQ](https://seedfund.startupindia.gov.in/faq) requires an eligible DPIIT-recognised startup and describes funding through selected incubators. Individuals alone cannot apply; confirm availability and all criteria.
 - **EdTech Accelerator:** its [programme](https://www.edtechaccelerator.org/) focuses on foundational literacy and numeracy, so it is not an immediate fit for board preparation unless the product and evidence change.
