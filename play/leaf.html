@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1e3437">
+  <title>Drift | Paper Shapers Play</title><link rel="stylesheet" href="style.css"><script defer src="game.js"></script>
+</head>
+<body>
+<main class="experience" id="experience">
+  <canvas id="three-world" aria-hidden="true" hidden></canvas><canvas id="world" aria-label="An illustrated leaf drifts over a changing landscape"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  <header><a href="./index.html" class="brand">P/S <span>PLAY HOME</span></a><span class="location" id="location">THE MEADOW</span><div class="top-actions"><a class="other-story" href="./frame/index.html">The Photograph ↗</a><button id="camera" type="button">Leaf view</button><button id="fullscreen" type="button">Fullscreen ⤢</button></div></header>
+  <section class="intro" id="intro"><p class="eyebrow">A LITTLE PERSPECTIVE</p><h1>Go where<br><em>the wind goes.</em></h1><p>You are a leaf, carried by the air. Tilt gently and see where you land.</p><button id="start" class="primary" type="button">Let go <span>↗</span></button><small>Arrow keys or touch controls · No sound</small></section>
+  <div class="hud" id="hud" hidden><div><p class="eyebrow">DRIFTING AS A LEAF</p><p id="wind-status" aria-live="polite">A breeze is passing</p></div><div class="controls" aria-label="Tilt controls"><button id="left" type="button" aria-label="Tilt left">←</button><button id="right" type="button" aria-label="Tilt right">→</button></div><p class="instruction">Hold ← or → to tilt <span>·</span> Space to pause</p><button id="pause" type="button">Pause</button></div>
+  <div class="paused" id="paused" hidden><h2>Take your time.</h2><button id="resume" class="primary" type="button">Resume drifting</button></div>
+  <div class="status" id="status" role="status"></div>
+</main>
+</body></html>
+
+
+

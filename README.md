@@ -1,6 +1,6 @@
 # Paper Shapers
 
-See the [28 November 2026 release handoff](docs/production/README.md) for the outgoing release and its remaining launch checks. One Next.js application contains core Home, Study and Nearby. The deployment uses **Vercel (web) + FastAPI (Render) + Neon PostgreSQL**.
+See the [28 November 2026 release handoff](docs/production/README.md) for the outgoing release and its remaining launch checks. One Next.js application contains core Home, Study, Nearby and the static Play collection. The deployment uses **Vercel (web) + FastAPI (Render) + Neon PostgreSQL**.
 
 ## Local services with Neon
 
@@ -146,3 +146,8 @@ Additional references: [system design](docs/SYSTEM_DESIGN.md), [resource bounds]
 
 
 The home page now directs visitors to Study or Nearby immediately. Study highlights chapter practice, board preparation, and the steps from choosing a paper to opening it.
+
+
+## Play
+
+Play is available at `/play/index.html` after `npm run dev` or `npm run build`. Its independently runnable source is in [play](play/README.md); predev and prebuild copy browser assets to generated `public/play/`. Brain games run locally without a backend, while the 3D experiences load their existing pinned Three.js module from a CDN. No separate Play service or database is needed.

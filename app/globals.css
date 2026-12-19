@@ -893,3 +893,5 @@ main.local-page {background:#faf7ed;color:#182b20}
 .measurement-actions button {min-height:44px;padding:.75rem 1rem;border:1px solid #6b7363;background:#f0f2e8;color:#252a23;cursor:pointer;flex:1 1 220px;}
 @media(max-width:850px){.market-search--structured {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:520px){.market-search--structured {grid-template-columns:1fr;}.market-desk-nav {gap:.5rem;}.market-desk-nav a {flex:1 1 auto;}}
+
+.portal-card--play { background: #d9e6c8; color: #253b32; }

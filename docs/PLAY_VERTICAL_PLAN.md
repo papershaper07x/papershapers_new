@@ -1,6 +1,6 @@
 # Play vertical: feasibility and decision record
 
-Status: proposal only, 19 December 2026. No game, DNS, hosting or cross-portal link has been deployed.
+Status: the static Play pilot is now integrated into the Next.js build at `/play/index.html`, with a home link and browser-only brain games. This repository change is not evidence of a production deployment; the earlier proposal and hosting discussion below are historical.
 
 ## Recommendation
 
@@ -45,3 +45,11 @@ Open decisions: visual style, language, age range, target devices (including any
 **Acceptance rehearsal.** Start an unfinished Nearby brief, open Play from Home in a separate tab, complete one path and return to the brief. Switch away from Play mid-gust for 30 seconds and confirm that sound stops and the leaf resumes in place. Repeat on a phone after a discarded tab, checking recovery at the latest scene checkpoint. On a representative low-end phone target at least 30 frames per second during the gust and record the actual device and transfer size. Block the Play host and open Study and Nearby with a clean network log. Both must work with zero requests to Play before the visitor follows its link. Publish and roll back a preview episode while the main deployment stays on the same revision. These are proposed acceptance checks for a future pilot.
 
 Play now has a standalone static leaf story in `play/`. See its README for local use and deployment. This is a pilot and has not been deployed or linked from Home.
+
+The leaf pilot now uses a continuous illustrated scene with changing wind, keyboard and touch tilt, pause, camera modes and fullscreen. The 2D leaf view is a stylised approximation of POV. Device and user testing remain open.
+
+The leaf pilot now attempts an independent Three.js scene loaded from a pinned CDN, with a 2D fallback. Scenes and controls require browser and device verification before launch. Other perspectives remain concepts pending agreement.
+
+The Photograph is an initial one-minute, low-poly horror prototype at `play/frame/`. It offers a fixed observer viewpoint, limited player look controls and a timed scene. Story events and replay variations are deliberately small pending user feedback.
+
+The Play home now selects between the leaf, photograph and pencil. The pencil is a playful, short desk experience built around rolling toward a paper plane, rather than a study reminder.

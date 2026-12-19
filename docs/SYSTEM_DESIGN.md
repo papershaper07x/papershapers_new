@@ -1,5 +1,10 @@
 # Paper Shapers system design
 
+## Play integration
+
+Play remains a self-contained static client in `play/`. Before Next.js development or production builds, `scripts/prepare-play.mjs` copies browser assets into generated `public/play/`, served at stable `/play/index.html` URLs and linked from Home. Brain game state stays in memory and uses no API, account or persistence; 3D scenes request the pinned Three.js CDN module only on their own pages. Play adds no runtime server, database or dependency. The same assets can still be hosted independently.
+
+
 ## Sample pages and assessment
 
 Public Class 10/12 Maths starters are statically generated from repository content. Only the public canonical link goes to the share control. Assessment sends compact question rubrics and answered responses, then validates the entire score against the stored paper and original responses. Board checks can split an oversized judge response within the same per-paper budget. Only a full set of accepted verdicts permits publication of a generated board paper.

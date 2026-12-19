@@ -80,3 +80,6 @@ next-env.d.ts
 *.jks
 *.keystore
 store-password.txt
+
+# Generated static Play assets, copied from play/ before Next.js starts or builds.
+/public/play/

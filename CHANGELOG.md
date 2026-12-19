@@ -1,5 +1,9 @@
 # Changelog
 
+- Added ten browser-only Brain Games and integrated the Play collection into the main site build and home page.
+
+- Expanded the Play pencil and photograph scenes, removed the choice-based story board, and added a playable coconut journey.
+
 ## 17 December 2026 — Free board revision
 
 Added instant 80-mark Maths revision papers for Classes 10 and 12. Custom board mocks generate a fresh edition in two writing batches plus verification, with a five-call ceiling, failed-job recovery and optional personal Gemini for eligible deployments.
@@ -347,3 +351,13 @@ Improved the home and Study journeys with clearer destinations, simpler navigati
 - Added a standalone playable leaf story pilot for the planned Play vertical.
 
 - Added six three-level perspective challenges to the standalone Play pilot.
+
+- Replaced the Play pilot entry with an interactive wind-driven leaf experience.
+
+- Added an experimental 3D leaf scene with wind, scenery, a day–night cycle and an illustrated fallback.
+
+- Fixed 3D Play loading on the Windows local preview server.
+
+- Added The Photograph, a short interactive horror perspective in the standalone Play prototype.
+
+- Added a Play selection page and a playful pencil-on-a-study-desk experience.

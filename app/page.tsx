@@ -31,6 +31,16 @@ const portals = [
     className: "portal-card--local",
     detail: "Local posts · Real places · Fresh finds",
   },
+  {
+    number: "03",
+    eyebrow: "A little room to play",
+    title: "Play",
+    description: "Explore small 3D worlds or take a thinking break with ten brain games.",
+    action: "Explore Play",
+    href: "/play/index.html",
+    className: "portal-card--play",
+    detail: "Brain games · Perspective journeys",
+  }
 ];
 
 export default async function Home() {
@@ -75,7 +85,7 @@ export default async function Home() {
           {portals.map((portal) => (
             <Link className={`portal-card ${portal.className}`} href={portal.href} key={portal.title}>
               <div className="portal-card__top"><span>{portal.number}</span><span>{portal.eyebrow}</span></div>
-              <div className="portal-card__symbol" aria-hidden="true">{portal.number === "01" ? "Aa" : "⌖"}</div>
+              <div className="portal-card__symbol" aria-hidden="true">{portal.number === "01" ? "Aa" : portal.number === "02" ? "⌖" : "✳"}</div>
               <div>
                 <p className="portal-card__detail">{portal.detail}</p>
                 <h3>{portal.title}</h3>
