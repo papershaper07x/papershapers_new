@@ -46,3 +46,14 @@ Use docs/production/README.md as the ordered launch handbook. Private APIs/dashb
 ## Vercel deployment — 22 October 2026
 
 Deploy the repository-root Next.js project with Study and Home, using the [Vercel setup and Netlify retirement guide](../../docs/production/02-vercel/README.md). Keep the marketplace navigation base at https://marketplace.papershapers.in/noticeboard, apply migrations/grants separately and isolate Preview. Netlify build preparation has been removed; moderation, media storage and reservation contracts are unchanged.
+
+## Promotions workspace
+
+`/noticeboard/promotions` is a UI-only prototype for local campaign briefs and distributor profiles. Its offers and prices are fictional; forms validate and show readiness feedback but do not save, publish, contact anyone or create applications. The Nearby header links to it. Reloading loses form data.
+
+Product decisions and follow-up list:
+- Keep campaign verticals and service descriptions free text while learning demand; add curated categories and search when real supply exists.
+- Compare quantities, rate basis, geography, printing, tax and delivery evidence before presenting real quotes. Verify distributors and moderate campaigns before any public listing.
+- Future onboarding needs consent, contact verification, eligibility, service areas, availability, rate units and a review process; avoid collecting identity documents in this prototype.
+- Future campaigns need draft persistence, editable briefs, permissions, proof of delivery, dispute handling and direct communication with clear expectations about fees and payments.
+- Dashboard metrics must come from actual campaign events and be labelled; the prototype does not invent performance metrics.

@@ -44,7 +44,7 @@ export function SiteHeader({ portal, user }: { portal?: Portal; user?: { name: s
               <Link prefetch={false} href={siteHref('/papershapers/contact')}>Contact</Link>
             </div></details>
           </>}
-          {portal === "marketplace" && <><Link prefetch={false} href={siteHref('/noticeboard#board')}>Explore nearby</Link><Link prefetch={false} href={siteHref('/noticeboard#principles')}>How it works</Link><Link prefetch={false} href={siteHref('/noticeboard/post')}>Post a notice</Link></>}
+          {portal === "marketplace" && <><Link prefetch={false} href={siteHref('/noticeboard#board')}>Explore nearby</Link><Link prefetch={false} href={siteHref('/noticeboard#principles')}>How it works</Link><Link prefetch={false} href={siteHref('/noticeboard/post')}>Post a notice</Link><Link prefetch={false} href={siteHref('/noticeboard/promotions')}>Promotions</Link></>}
           {!portal && <Link prefetch={false} href="/#ideas">The products</Link>}
           {!portal && <><a className="portal-switch" href={portalUrls.study}>Study</a><a className="portal-switch" href={portalUrls.marketplace}>Nearby</a></>}
           {user && portal ? <a className="nav-pill" href={portalDashboardUrl(portal)}>{portal === "study" ? "My study desk" : `Hi, ${user.name.split(" ")[0]} · Dashboard`}</a> : <Link prefetch={false} className="nav-pill" href={`/auth?next=${encodeURIComponent(portal ? portalDashboardUrl(portal) : "/papershapers/dashboard")}`}>{portal === "study" ? "Sign in to practise" : "Sign in"} ↗</Link>}
@@ -64,3 +64,4 @@ export function SiteFooter({ portal }: { portal?: Portal }) {
     </footer>
   );
 }
+

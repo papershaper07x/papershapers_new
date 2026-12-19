@@ -339,3 +339,11 @@ Meaningful repository changes are recorded here so the implementation, product n
 Improved the home and Study journeys with clearer destinations, simpler navigation and paper-creation guidance.
 
 - Added adult confirmation and setup guidance to personal Gemini key settings.
+
+- Added a Nearby promotions prototype for campaign planning and distributor onboarding, with fictional offer comparisons and documented production follow-ups.
+
+- Added a feasibility and isolation plan for a possible standalone Play vertical; no game or deployment is included.
+
+- Added a standalone playable leaf story pilot for the planned Play vertical.
+
+- Added six three-level perspective challenges to the standalone Play pilot.
